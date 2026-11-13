@@ -4,7 +4,7 @@ Tags: erp, nfe, nota fiscal, invoice, brazil
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.7.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,14 +150,17 @@ No. Sync and invoice requests run in the background, with automatic retries when
 
 == Screenshots ==
 
-1. Connecting the store to a SquidCore account
-2. Sync and NF-e settings
-3. NF-e box on the order screen with DANFE and XML downloads
-4. NF-e column in the orders list
-5. Invoice downloads in My Account
-6. NCM field on the product
+1. Dashboard: the connection, what is synced, the sends to SquidCore and the invoices at a glance
+2. Invoices issued by SquidCore, with the DANFE and XML downloads
+3. Synchronization: the send queue, the last send and what is synced
+4. Invoice settings: automatic emission, when to issue, missing NCM filled by AI and the links for the customer
+5. Connection settings of a connected store
+6. Connecting the store to a SquidCore account
 
 == Changelog ==
+
+= 1.7.1 - 2026-11-12 =
+* Translation: Brazilian Portuguese ships with the plugin
 
 = 1.7.0 - 2026-11-04 =
 * Products: "Suggest with AI" next to the NCM field when an AI is connected in SquidCore

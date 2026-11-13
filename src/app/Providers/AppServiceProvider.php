@@ -97,6 +97,7 @@ use Infixs\SquidCore\Support\OAuth\OAuthTokenStore;
 use Infixs\SquidCore\Support\OptionLock;
 use Infixs\SquidCore\Support\SquidCoreClient;
 use Infixs\SquidCore\Support\SquidCoreUrls;
+use Infixs\SquidCore\Support\TextDomain;
 
 class AppServiceProvider extends ServiceProvider {
 	/**
@@ -726,6 +727,7 @@ class AppServiceProvider extends ServiceProvider {
 	 * Bootstrap any application services.
 	 */
 	public function boot(): void {
+		( new TextDomain( dirname( plugin_basename( \INFIXS_SQUIDCORE_FILE_NAME ) ) . '/languages' ) )->register();
 		( new FeatureCompatibility( \INFIXS_SQUIDCORE_FILE_NAME ) )->register();
 
 		$this->app->booted( function ( $app ) {
