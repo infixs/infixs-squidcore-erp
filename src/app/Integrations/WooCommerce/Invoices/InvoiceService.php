@@ -238,18 +238,50 @@ class InvoiceService {
 	}
 
 	/**
+	 * "Ignore" of the invoices waiting for the store owner: the order goes without an invoice of SquidCore. The invoice
+	 * leaves the pending ones (the ones the plan limit refused included) and nothing issues it on its own again;
+	 * "Issue now" on the order still does. Only an invoice waiting for the store owner without an attention can be
+	 * ignored (InvoiceRecord::canIgnore()): an attention tells of an authorized invoice still to cancel or return.
+	 *
+	 * @param string $by Name of who ignored it, for the order note.
+	 *
+	 * @return InvoiceRecord|\WP_Error
+	 */
+	public function ignore( \WC_Order $order, string $by ) {
+		if ( ! $this->acquireLock( $order->get_id() ) ) {
+			return new \WP_Error( 'invoice_locked', __( 'The invoice of this order is being updated. Wait a moment and refresh.', 'infixs-squidcore-erp' ), [ 'status' => 409 ] );
+		}
+
+		try {
+			$record = $this->repository->findFresh( $order );
+
+			if ( ! $record || ! $record->canIgnore() ) {
+				return new \WP_Error( 'invoice_not_ignorable', __( 'Only an invoice waiting for you can be ignored. Refresh to see it as it is now.', 'infixs-squidcore-erp' ), [ 'status' => 409 ] );
+			}
+
+			return $this->skip( $order, InvoiceLabels::ignored( $by, time() ) );
+		} finally {
+			$this->releaseLock( $order->get_id() );
+		}
+	}
+
+	/**
 	 * Sends the order to SquidCore and asks for its invoice.
 	 *
 	 * A block by products SquidCore does not know yet (or sees without the NCM WooCommerce has) is tried once more
 	 * right after sending those products. An automatic emission blocked by missing NCM is tried once more letting the
 	 * AI of SquidCore fill them, when the store allows it.
 	 *
-	 * @param string $trigger TRIGGER_AUTOMATIC (background job, retried on temporary failures) or TRIGGER_MANUAL.
+	 * @param string        $trigger  TRIGGER_AUTOMATIC (background job, retried on temporary failures) or
+	 *                                TRIGGER_MANUAL.
+	 * @param callable|null $stillDue For a caller that chose the order from a record read earlier: asked with the
+	 *                                record read under the lock, false leaves the invoice as it is now (error
+	 *                                `invoice_moved_on`).
 	 *
 	 * @return InvoiceRecord|\WP_Error The record after the attempt (failures included), or an error when the
 	 *                                 emission could not start.
 	 */
-	public function emit( \WC_Order $order, string $trigger ) {
+	public function emit( \WC_Order $order, string $trigger, ?callable $stillDue = null ) {
 		if ( ! $this->acquireLock( $order->get_id() ) ) {
 			return new \WP_Error( 'invoice_locked', __( 'The invoice of this order is already being issued. Wait a moment and refresh.', 'infixs-squidcore-erp' ), [ 'status' => 409 ] );
 		}
@@ -259,6 +291,10 @@ class InvoiceService {
 
 			if ( ! $record->canEmit( time() ) ) {
 				return new \WP_Error( 'invoice_in_progress', __( 'This order already has an invoice being issued or authorized.', 'infixs-squidcore-erp' ), [ 'status' => 409 ] );
+			}
+
+			if ( $stillDue !== null && ! $stillDue( $record ) ) {
+				return new \WP_Error( 'invoice_moved_on', __( 'The invoice of this order changed meanwhile. Refresh to see it as it is now.', 'infixs-squidcore-erp' ), [ 'status' => 409 ] );
 			}
 
 			$manual = $trigger === self::TRIGGER_MANUAL;

@@ -40,11 +40,18 @@ class InvoiceRepository {
 	protected $activity;
 
 	/**
+	 * @var InvoiceOrderLookup
+	 */
+	protected $lookup;
+
+	/**
 	 * @param ActivityRepository $activity Counters of the activity chart: the authorizations and cancellations saved here
 	 *                                     feed it (the failures are counted by the service, which knows when one stays).
+	 * @param InvoiceOrderLookup $lookup   Counts and lists the orders by the state, attention and failure metas.
 	 */
-	public function __construct( ActivityRepository $activity ) {
+	public function __construct( ActivityRepository $activity, InvoiceOrderLookup $lookup ) {
 		$this->activity = $activity;
+		$this->lookup = $lookup;
 	}
 
 	/**
@@ -168,11 +175,7 @@ class InvoiceRepository {
 	 * @param string[] $states
 	 */
 	public function countByStates( array $states ): int {
-		return $this->count( [
-			'key' => self::META_STATE,
-			'value' => array_values( $states ),
-			'compare' => 'IN',
-		] );
+		return $this->lookup->count( [ self::META_STATE => array_values( $states ) ] );
 	}
 
 	/**
@@ -181,14 +184,14 @@ class InvoiceRepository {
 	 * @param string[] $states
 	 */
 	public function countPending( array $states ): int {
-		return $this->count( $this->pendingClause( $states ) );
+		return $this->lookup->count( $this->pendingMetas( $states ) );
 	}
 
 	/**
 	 * Number of orders whose emission failed for a reason (InvoiceRecord::FAILURE_PLAN_LIMIT).
 	 */
 	public function countByFailure( string $failureCode ): int {
-		return $this->count( $this->failureClause( $failureCode ) );
+		return $this->lookup->count( $this->failureMetas( $failureCode ) );
 	}
 
 	/**
@@ -197,14 +200,7 @@ class InvoiceRepository {
 	 * @return int[]
 	 */
 	public function findIdsByFailure( string $failureCode ): array {
-		$ids = $this->query( $this->failureClause( $failureCode ), [
-			'limit' => -1,
-			'orderby' => 'date',
-			'order' => 'ASC',
-			'return' => 'ids',
-		] );
-
-		return array_values( array_filter( array_map( 'intval', (array) $ids ) ) );
+		return $this->lookup->ids( $this->failureMetas( $failureCode ), InvoiceOrderLookup::OLDEST_FIRST );
 	}
 
 	/**
@@ -215,13 +211,14 @@ class InvoiceRepository {
 	 * @return \WC_Order[]
 	 */
 	public function findPending( array $states, int $limit ): array {
-		$orders = $this->query( $this->pendingClause( $states ), [
-			'limit' => $limit,
-			'orderby' => 'date',
-			'order' => 'DESC',
-		] );
+		$ids = $this->lookup->ids( $this->pendingMetas( $states ), InvoiceOrderLookup::NEWEST_FIRST, max( 1, $limit ) );
 
-		return array_values( array_filter( (array) $orders, function ( $order ) {
+		if ( ! $ids ) {
+			return [];
+		}
+
+		// Only the orders of the page, read together and kept in the order of the ids.
+		return array_values( array_filter( \WC_Order_Factory::get_orders( $ids, true ), function ( $order ) {
 			return $order instanceof \WC_Order;
 		} ) );
 	}
@@ -272,43 +269,24 @@ class InvoiceRepository {
 	}
 
 	/**
+	 * The state among the ones given, or an attention: a meta with a value that is not blank.
+	 *
 	 * @param string[] $states
+	 *
+	 * @return array<string, string[]|null>
 	 */
-	private function pendingClause( array $states ): array {
+	private function pendingMetas( array $states ): array {
 		return [
-			'relation' => 'OR',
-			[
-				'key' => self::META_STATE,
-				'value' => array_values( $states ),
-				'compare' => 'IN',
-			],
-			$this->attentionClause(),
+			self::META_STATE => array_values( $states ),
+			self::META_ATTENTION => null,
 		];
 	}
 
-	private function failureClause( string $failureCode ): array {
-		return [
-			'key' => self::META_FAILURE,
-			'value' => $failureCode,
-		];
-	}
-
-	private function attentionClause(): array {
-		return [
-			'key' => self::META_ATTENTION,
-			'value' => '',
-			'compare' => '!=',
-		];
-	}
-
-	private function count( array $clause ): int {
-		$result = $this->query( $clause, [
-			'limit' => 1,
-			'paginate' => true,
-			'return' => 'ids',
-		] );
-
-		return is_object( $result ) && isset( $result->total ) ? (int) $result->total : 0;
+	/**
+	 * @return array<string, string[]>
+	 */
+	private function failureMetas( string $failureCode ): array {
+		return [ self::META_FAILURE => [ $failureCode ] ];
 	}
 
 	/**

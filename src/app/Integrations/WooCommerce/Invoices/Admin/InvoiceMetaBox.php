@@ -182,12 +182,14 @@ class InvoiceMetaBox {
 			'scheduled_text' => $scheduled_at ? InvoiceLabels::dateTime( $scheduled_at ) : '',
 			'deadline_text' => $deadline ? InvoiceLabels::dateTime( $deadline ) : '',
 			'authorized_text' => $authorized_at ? InvoiceLabels::dateTime( $authorized_at ) : '',
+			'state_since_text' => $record !== null && $record->stateChangedAt() > 0 ? InvoiceLabels::stateSince( $state, $record->stateChangedAt() ) : '',
 			'key_text' => isset( $invoice['invoice']['key'] ) && $invoice['invoice']['key'] !== '' ? implode( ' ', str_split( $invoice['invoice']['key'], 4 ) ) : '',
 			'reasons' => $invoice['reasons'],
 			'ai_fillable' => $ai_fillable,
 			'ncm_hint' => $ncm_hint,
 			'ai_connect_url' => $ncm_hint ? $this->urls->appUrl() . '/integrations' : '',
-			'plans_url' => $record !== null && $record->isPlanLimitFailure() ? $this->urls->plansUrl() : '',
+			// Once the plan has invoices for it, the message itself tells to try again.
+			'plans_url' => $invoice['planLimit'] !== null && ! $invoice['planLimit']['hasRoom'] ? $this->urls->plansUrl() : '',
 			'plans_texts' => [
 				'hint' => PlanLimitLabels::orderNextStep(),
 				'label' => PlanLimitLabels::seePlans(),

@@ -16,12 +16,15 @@
  * @var string $scheduled_text  Date of the scheduled emission.
  * @var string $deadline_text   Last moment to cancel the invoice.
  * @var string $authorized_text Date of the authorization.
+ * @var string $state_since_text When an invoice waiting for the store owner moved to its state ("Failed on ..."), blank
+ *                               for the other states.
  * @var string $key_text        Access key in groups of four digits.
  * @var array  $reasons         Blocking reasons (InvoicePresenter): {message, productName, productEditUrl, ...}.
  * @var bool   $ai_fillable     The missing NCM can be filled by the AI of SquidCore.
  * @var bool   $ncm_hint        Show how to enable filling the NCM with AI.
  * @var string $ai_connect_url  Integrations page of the SquidCore panel, where an AI is connected; blank without the hint.
- * @var string $plans_url       Plans of the SquidCore panel, when the invoice limit of the plan refused the invoice.
+ * @var string $plans_url       Plans of the SquidCore panel, when the invoice limit of the plan refused the invoice and
+ *                              the plan has no invoices for it yet.
  * @var array  $plans_texts     {hint, label} of the plans link.
  * @var int    $min_length      Minimum length of the cancellation reason.
  * @var int    $max_length      Maximum length of the cancellation reason.
@@ -52,6 +55,10 @@ $infixs_squidcore_advice = $invoice['advice'];
 		<span class="isq-invoice__badge isq-invoice__badge--test"><?php esc_html_e( 'Test environment', 'infixs-squidcore-erp' ); ?></span>
 	<?php endif; ?>
 </p>
+
+<?php if ( $state_since_text !== '' ) : ?>
+	<p class="isq-invoice__hint" data-isq-state-since><?php echo esc_html( $state_since_text ); ?></p>
+<?php endif; ?>
 
 <?php if ( $invoice['attentionMessage'] !== '' ) : ?>
 	<div class="notice notice-warning inline isq-invoice__attention">

@@ -4,7 +4,7 @@ Tags: erp, nfe, nota fiscal, invoice, brazil
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,12 @@ No. Sync and invoice requests run in the background, with automatic retries when
 6. Connecting the store to a SquidCore account
 
 == Changelog ==
+
+= 1.7.2 - 2026-11-18 =
+* Performance: the pending invoices, the invoice counts of the dashboard and the orders refused by the plan limit load fast in stores with many orders
+* Invoices: once the plan has invoices again, or no limit, the plan limit notice tells to issue the pending invoices now, without the plans link when there are invoices for all of them
+* Invoices: the invoices waiting for you show the date of the order and when the invoice failed or was rejected
+* Invoices: "Ignore" takes an invoice out of the ones waiting for you; "Issue now" on the order still issues it
 
 = 1.7.1 - 2026-11-12 =
 * Translation: Brazilian Portuguese ships with the plugin

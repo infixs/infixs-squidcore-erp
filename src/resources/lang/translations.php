@@ -162,6 +162,7 @@ return [
 			'cancellation_xml' => __( 'Cancellation XML', 'infixs-squidcore-erp' ),
 			'danfe' => __( 'DANFE', 'infixs-squidcore-erp' ),
 			'emit' => __( 'Issue now', 'infixs-squidcore-erp' ),
+			'ignore' => __( 'Ignore', 'infixs-squidcore-erp' ),
 			'menu' => __( 'Invoice actions', 'infixs-squidcore-erp' ),
 			'new_invoice' => __( 'Issue a new invoice', 'infixs-squidcore-erp' ),
 			'retry' => __( 'Try again', 'infixs-squidcore-erp' ),
@@ -196,6 +197,10 @@ return [
 			'search_button' => __( 'Search', 'infixs-squidcore-erp' ),
 			'status' => __( 'Status', 'infixs-squidcore-erp' ),
 		],
+		'ignore' => [
+			'message' => __( 'SquidCore will not issue the invoice of this order, and the order leaves this list. If you change your mind, issue it later with "Issue now" in the invoice box of the order.', 'infixs-squidcore-erp' ),
+			'title' => __( 'Ignore the invoice of order #{number}?', 'infixs-squidcore-erp' ),
+		],
 		'ncm' => [
 			'failed_many' => __( '{count} products are still without NCM: fill them in SquidCore, then click "Try again".', 'infixs-squidcore-erp' ),
 			'failed_one' => __( '1 product is still without NCM: fill it in SquidCore, then click "Try again".', 'infixs-squidcore-erp' ),
@@ -212,7 +217,15 @@ return [
 		'pending' => [
 			'empty' => __( 'No invoice needs your attention.', 'infixs-squidcore-erp' ),
 			'load_error' => __( 'Could not load the invoices waiting for you.', 'infixs-squidcore-erp' ),
+			'order_date' => __( 'Order of {date}', 'infixs-squidcore-erp' ),
 			'title' => __( 'Waiting for you', 'infixs-squidcore-erp' ),
+		],
+		'since' => [
+			'authorized' => __( 'Authorized on {date}', 'infixs-squidcore-erp' ),
+			'blocked' => __( 'Pending items since {date}', 'infixs-squidcore-erp' ),
+			'denied' => __( 'Denied on {date}', 'infixs-squidcore-erp' ),
+			'error' => __( 'Rejected on {date}', 'infixs-squidcore-erp' ),
+			'failed' => __( 'Failed on {date}', 'infixs-squidcore-erp' ),
 		],
 		'states' => [
 			'authorized' => __( 'Authorized', 'infixs-squidcore-erp' ),
@@ -232,6 +245,7 @@ return [
 			'blocked' => __( 'The invoice was not issued: fix the pending items and try again.', 'infixs-squidcore-erp' ),
 			'cancelled' => __( 'Invoice {number} cancelled.', 'infixs-squidcore-erp' ),
 			'failed' => __( 'The invoice was not issued.', 'infixs-squidcore-erp' ),
+			'ignored' => __( 'Order #{number} left the list. To issue its invoice later, use the invoice box of the order.', 'infixs-squidcore-erp' ),
 			'processing' => __( 'Invoice sent. SEFAZ may take a few minutes to authorize it.', 'infixs-squidcore-erp' ),
 		],
 		'usage' => [
@@ -343,8 +357,12 @@ return [
 	'plan_limit' => [
 		'issue_pending' => __( 'Issue the pending invoices', 'infixs-squidcore-erp' ),
 		'next_step' => __( 'After changing your plan, issue the pending invoices all at once.', 'infixs-squidcore-erp' ),
+		'next_step_room' => __( 'Issue the pending invoices now, all at once.', 'infixs-squidcore-erp' ),
+		'next_step_some' => __( 'Your plan has invoices for some of these orders: issue the pending invoices now, and change your plan for the rest.', 'infixs-squidcore-erp' ),
 		'notice_many' => __( 'The invoice limit of your plan was reached: {count} orders are without an invoice.', 'infixs-squidcore-erp' ),
 		'notice_one' => __( 'The invoice limit of your plan was reached: 1 order is without an invoice.', 'infixs-squidcore-erp' ),
+		'notice_room_many' => __( 'Your plan already has invoices available: {count} orders were left without an invoice when the limit was reached.', 'infixs-squidcore-erp' ),
+		'notice_room_one' => __( 'Your plan already has invoices available: 1 order was left without an invoice when the limit was reached.', 'infixs-squidcore-erp' ),
 		'queued' => __( 'The pending invoices were queued and will be issued one by one.', 'infixs-squidcore-erp' ),
 		'running' => __( 'Issuing the pending invoices in the background: {done} of {total}.', 'infixs-squidcore-erp' ),
 		'see_plans' => __( 'See plans in SquidCore', 'infixs-squidcore-erp' ),

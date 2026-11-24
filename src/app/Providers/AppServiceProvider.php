@@ -33,6 +33,7 @@ use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceApi;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceDownloadResponder;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceEligibility;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceJobs;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceOrderLookup;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceOrderWatcher;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoicePresenter;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceProductSync;
@@ -521,8 +522,12 @@ class AppServiceProvider extends ServiceProvider {
 			return new InvoiceSettings( $app->settings() );
 		} );
 
+		$this->app->singleton( InvoiceOrderLookup::class, function () {
+			return new InvoiceOrderLookup();
+		} );
+
 		$this->app->singleton( InvoiceRepository::class, function ( $app ) {
-			return new InvoiceRepository( $app->make( ActivityRepository::class ) );
+			return new InvoiceRepository( $app->make( ActivityRepository::class ), $app->make( InvoiceOrderLookup::class ) );
 		} );
 
 		$this->app->singleton( InvoiceEligibility::class, function () {
@@ -534,7 +539,7 @@ class AppServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( InvoicePresenter::class, function ( $app ) {
-			return new InvoicePresenter( $app->make( InvoiceRepository::class ), $app->make( SefazRejectionAdvice::class ) );
+			return new InvoicePresenter( $app->make( InvoiceRepository::class ), $app->make( SefazRejectionAdvice::class ), $app->make( InvoiceUsage::class ) );
 		} );
 
 		$this->app->singleton( InvoiceApi::class, function ( $app ) {
@@ -598,7 +603,8 @@ class AppServiceProvider extends ServiceProvider {
 			return new CorreiosInvoiceIssuer(
 				$app->make( InvoiceService::class ),
 				$app->make( ConnectionService::class ),
-				$app->make( InvoiceEligibility::class )
+				$app->make( InvoiceEligibility::class ),
+				$app->make( InvoicePresenter::class )
 			);
 		} );
 
@@ -711,7 +717,12 @@ class AppServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( InvoiceOrderColumn::class, function ( $app ) {
-			return new InvoiceOrderColumn( $app->make( InvoiceRepository::class ), $app->make( DanfeSnapshotService::class ), $app->make( CorreiosAutomatico::class ) );
+			return new InvoiceOrderColumn(
+				$app->make( InvoiceRepository::class ),
+				$app->make( DanfeSnapshotService::class ),
+				$app->make( CorreiosAutomatico::class ),
+				$app->make( InvoicePresenter::class )
+			);
 		} );
 
 		$this->app->singleton( InvoiceOrderActions::class, function ( $app ) {
@@ -719,7 +730,12 @@ class AppServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( InvoiceAttentionNotice::class, function ( $app ) {
-			return new InvoiceAttentionNotice( $app->make( InvoiceRepository::class ), $app->make( PlanLimitRetry::class ), $app->make( SquidCoreUrls::class ) );
+			return new InvoiceAttentionNotice(
+				$app->make( InvoiceRepository::class ),
+				$app->make( PlanLimitRetry::class ),
+				$app->make( SquidCoreUrls::class ),
+				$app->make( PlanLimitStatus::class )
+			);
 		} );
 	}
 

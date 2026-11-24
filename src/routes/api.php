@@ -67,6 +67,7 @@ Route::prefix( 'infixs-squidcore/v1' )->guards( [ 'edit_shop_orders' ] )->group(
 	Route::post( '/orders/{id}/invoice/refresh', [ OrderInvoiceV1Controller::class, 'refresh' ] );
 	Route::post( '/orders/{id}/invoice/cancel', [ OrderInvoiceV1Controller::class, 'cancel' ] );
 	Route::post( '/orders/{id}/invoice/fill-ncm', [ OrderInvoiceV1Controller::class, 'fillNcm' ] );
+	Route::post( '/orders/{id}/invoice/ignore', [ OrderInvoiceV1Controller::class, 'ignore' ] );
 } );
 
 /*

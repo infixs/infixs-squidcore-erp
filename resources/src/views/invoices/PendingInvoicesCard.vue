@@ -4,9 +4,11 @@ import { useInvoiceActions } from "@/composables/useInvoiceActions";
 import { useInvoiceLabels } from "@/composables/useInvoiceLabels";
 import { useI18n } from "@/composables/useI18n";
 import { isNumberingAdvice } from "@/lib/invoices";
+import { formatDateTime } from "@/lib/utils";
+import { useAppStore } from "@/stores/useAppStore";
 import { useInvoiceStore } from "@/stores/useInvoiceStore";
 import type { OrderInvoice } from "@/types/api";
-import { AlertTriangle, Ban, CheckCircle2, ExternalLink, RefreshCw, RotateCcw } from "lucide-vue-next";
+import { AlertTriangle, Ban, CheckCircle2, EyeOff, ExternalLink, RefreshCw, RotateCcw } from "lucide-vue-next";
 import BlockingReasons from "./BlockingReasons.vue";
 import InvoiceStatusBadge from "./InvoiceStatusBadge.vue";
 import SefazAdviceHint from "./SefazAdviceHint.vue";
@@ -17,14 +19,39 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { emitLabel } = useInvoiceLabels();
+const { emitLabel, stateSinceLabel } = useInvoiceLabels();
+const appStore = useAppStore();
 const invoiceStore = useInvoiceStore();
 const { pending, isLoadingPending, hasLoadedPending, pendingError } = storeToRefs(invoiceStore);
-const { emitInvoice, refreshInvoice, fillNcm } = useInvoiceActions();
+const { emitInvoice, refreshInvoice, ignoreInvoice, fillNcm } = useInvoiceActions();
 
 function retry(item: OrderInvoice) {
   emitInvoice(item.orderId, item.state, () => emit("changed"));
 }
+
+function ignore(item: OrderInvoice) {
+  ignoreInvoice(item.orderId, item.orderNumber, () => emit("changed"));
+}
+
+/**
+ * "Order of 11/11/2026 · Failed on 14/11/2026 21:30", in the format of the panel locale; blank when neither is known.
+ * An authorized invoice tells when SEFAZ authorized it, as the order box does, not when the plugin learned of it.
+ */
+function datesOf(item: OrderInvoice): string {
+  const parts: string[] = [];
+  const ordered = formatDateTime(item.orderCreatedAt, appStore.locale, { dateStyle: "short" });
+  const changedAt = item.state === "authorized" ? (item.invoice?.authorizedAt ?? item.stateChangedAt) : item.stateChangedAt;
+  const changed = formatDateTime(changedAt, appStore.locale);
+
+  if (ordered) parts.push(t("invoices.pending.order_date", "Order of {date}", { date: ordered }));
+
+  const since = changed ? stateSinceLabel(item.state, changed) : "";
+  if (since) parts.push(since);
+
+  return parts.join(" · ");
+}
+
+const datesByOrder = computed(() => new Map(pending.value.map((item) => [item.orderId, datesOf(item)])));
 
 /** SEFAZ may have authorized the very invoice it says it already received: refreshing comes before issuing again. */
 function refreshFirst(item: OrderInvoice): boolean {
@@ -85,6 +112,10 @@ function reload() {
             <InvoiceStatusBadge :state="item.state" :homologation="item.invoice?.environment === 'homologation'" />
           </div>
 
+          <p v-if="datesByOrder.get(item.orderId)" class="isce:text-xs isce:text-muted-foreground isce:tabular-nums" data-pending-dates>
+            {{ datesByOrder.get(item.orderId) }}
+          </p>
+
           <p v-if="item.attentionMessage" class="isce:text-yellow-800">{{ item.attentionMessage }}</p>
           <p v-if="item.message && item.state !== 'authorized'" class="isce:break-words">{{ item.message }}</p>
 
@@ -133,6 +164,17 @@ function reload() {
           <Button variant="ghost" size="sm" as="a" :href="item.orderEditUrl">
             <ExternalLink />
             {{ t("invoices.actions.view_order", "View order") }}
+          </Button>
+          <Button
+            v-if="item.canIgnore"
+            variant="ghost"
+            size="sm"
+            :disabled="invoiceStore.isBusy(item.orderId)"
+            data-pending-ignore
+            @click="ignore(item)"
+          >
+            <EyeOff />
+            {{ t("invoices.actions.ignore", "Ignore") }}
           </Button>
         </div>
       </li>

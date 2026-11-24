@@ -470,6 +470,25 @@ class InvoiceRecord {
 	}
 
 	/**
+	 * Whether the store owner may leave the order without an invoice of SquidCore ("Ignore"): the invoice waits for
+	 * them (InvoiceService::STATES_NEEDING_ACTION) and has no attention, which tells of an authorized invoice still to
+	 * cancel or return.
+	 */
+	public function canIgnore(): bool {
+		return $this->is( ...InvoiceService::STATES_NEEDING_ACTION ) && $this->attention() === '';
+	}
+
+	/**
+	 * Unix time the invoice moved to its state; the last change of the record when that moment was not kept, 0 when
+	 * neither is known.
+	 */
+	public function stateChangedAt(): int {
+		$changed = (int) $this->data['stateChangedAt'];
+
+		return $changed > 0 ? $changed : (int) $this->data['updatedAt'];
+	}
+
+	/**
 	 * Whether SquidCore may have news about the invoice: it has an invoice there, or the emission is on its way or
 	 * failed (the request may have gone through without its answer).
 	 */

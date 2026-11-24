@@ -5,6 +5,7 @@ namespace Infixs\SquidCore\Integrations\CorreiosAutomatico;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Admin\InvoiceMetaBox;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceEligibility;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceLabels;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoicePresenter;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceRecord;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
 use Infixs\SquidCore\Services\ConnectionService;
@@ -93,6 +94,11 @@ class CorreiosInvoiceIssuer {
 	protected $eligibility;
 
 	/**
+	 * @var InvoicePresenter
+	 */
+	protected $presenter;
+
+	/**
 	 * What connectionProblem() said the first time issuer() asked in this request, null before. Correios Automático
 	 * asks for every order of its list, and the connection is read straight from the table.
 	 *
@@ -102,11 +108,13 @@ class CorreiosInvoiceIssuer {
 
 	/**
 	 * @param InvoiceEligibility $eligibility Whether the sale of an order ended, and whether a marketplace split it.
+	 * @param InvoicePresenter   $presenter   The message of a failed invoice, as the order box tells it.
 	 */
-	public function __construct( InvoiceService $service, ConnectionService $connection, InvoiceEligibility $eligibility ) {
+	public function __construct( InvoiceService $service, ConnectionService $connection, InvoiceEligibility $eligibility, InvoicePresenter $presenter ) {
 		$this->service = $service;
 		$this->connection = $connection;
 		$this->eligibility = $eligibility;
+		$this->presenter = $presenter;
 	}
 
 	public function register(): void {
@@ -404,8 +412,10 @@ class CorreiosInvoiceIssuer {
 				return $this->testMessage();
 		}
 
-		if ( $record->message() !== '' ) {
-			return $record->message();
+		$message = $this->presenter->message( $record );
+
+		if ( $message !== '' ) {
+			return $message;
 		}
 
 		/* translators: %s: state of the invoice, e.g. "Processing". */

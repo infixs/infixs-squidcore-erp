@@ -5,8 +5,10 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices\Admin;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceRecord;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceRepository;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\InvoiceUsage;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitLabels;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitRetry;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitStatus;
 use Infixs\SquidCore\Support\OrderScreen;
 use Infixs\SquidCore\Support\SquidCoreUrls;
 
@@ -19,8 +21,10 @@ defined( 'ABSPATH' ) || exit;
  * Counts invoices waiting for the store owner (pending items, rejected, denied, failed) and authorized invoices of
  * cancelled or refunded orders. The ones the invoice limit of the plan refused get a notice of their own, once for
  * the whole store, with the plans of SquidCore and the button that issues them all again, on the order screens only:
- * inside the SquidCore app the Dashboard and the Invoices screens show it themselves. The other notice counts the
- * rest. The counts are cached for a few minutes and forgotten whenever an invoice changes.
+ * inside the SquidCore app the Dashboard and the Invoices screens show it themselves. Once the use of the month leaves
+ * invoices to issue (the plan changed), it tells to issue them now, and leaves the plans out when there are invoices
+ * for every one of them. The other notice counts the rest. The counts are cached for a few minutes and forgotten
+ * whenever an invoice changes.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -53,10 +57,20 @@ class InvoiceAttentionNotice {
 	 */
 	protected $urls;
 
-	public function __construct( InvoiceRepository $repository, PlanLimitRetry $retry, SquidCoreUrls $urls ) {
+	/**
+	 * @var PlanLimitStatus
+	 */
+	protected $status;
+
+	/**
+	 * @param PlanLimitStatus $status Whether the plan already has invoices for the orders the limit refused, as the
+	 *                                admin app reads it.
+	 */
+	public function __construct( InvoiceRepository $repository, PlanLimitRetry $retry, SquidCoreUrls $urls, PlanLimitStatus $status ) {
 		$this->repository = $repository;
 		$this->retry = $retry;
 		$this->urls = $urls;
+		$this->status = $status;
 	}
 
 	public function register(): void {
@@ -168,40 +182,53 @@ class InvoiceAttentionNotice {
 
 	/**
 	 * One notice for every order the plan limit left without an invoice: the plans of SquidCore and, unless a
-	 * re-emission is on its way, the button that issues them all again (a form, so it works without JavaScript).
+	 * re-emission is on its way, the button that issues them all again (a form, so it works without JavaScript). Once
+	 * the plan has invoices for them, the button comes first, and the plans are left out when there are invoices for
+	 * every one of them.
 	 */
 	private function planLimitHtml( int $orders ): string {
 		$retry = $this->retry->status();
 		$running = $retry['status'] === PlanLimitRetry::RUNNING;
-		$detail = PlanLimitLabels::retry( $retry );
+		$room = $this->status->room( $orders, $retry );
+		$has_room = $room !== InvoiceUsage::ROOM_NONE;
+		$detail = PlanLimitLabels::retry( $retry, $room );
+		$buttons = [];
 
-		$buttons = sprintf(
-			'<a class="button button-primary" href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
-			esc_url( $this->urls->plansUrl() ),
-			esc_html( PlanLimitLabels::seePlans() )
-		);
+		if ( $room !== InvoiceUsage::ROOM_ALL ) {
+			$buttons[] = sprintf(
+				'<a class="button%s" href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
+				$has_room ? '' : ' button-primary',
+				esc_url( $this->urls->plansUrl() ),
+				esc_html( PlanLimitLabels::seePlans() )
+			);
+		}
 
 		if ( ! $running ) {
-			$buttons .= sprintf(
-				' <button type="submit" class="button">%s</button>',
+			$buttons[] = sprintf(
+				'<button type="submit" class="button%s">%s</button>',
+				$has_room ? ' button-primary' : '',
 				esc_html( PlanLimitLabels::issuePending() )
 			);
 		}
 
-		$actions = $running
-			? sprintf( '<p>%s</p>', $buttons )
-			: sprintf(
+		$buttons = implode( ' ', $buttons );
+
+		if ( $running ) {
+			$actions = $buttons !== '' ? sprintf( '<p>%s</p>', $buttons ) : '';
+		} else {
+			$actions = sprintf(
 				'<form method="post" action="%s"><input type="hidden" name="action" value="%s">%s<p>%s</p></form>',
 				esc_url( admin_url( 'admin-post.php' ) ),
 				esc_attr( self::RETRY_ACTION ),
 				wp_nonce_field( self::RETRY_ACTION, '_wpnonce', true, false ),
 				$buttons
 			);
+		}
 
 		return sprintf(
 			'<div class="notice notice-warning infixs-squidcore-invoice-notice" data-isq-plan-limit><p><strong>%s</strong></p><p>%s</p>%s</div>',
-			esc_html( PlanLimitLabels::notice( $orders ) ),
-			esc_html( $detail !== '' ? $detail : PlanLimitLabels::nextStep() ),
+			esc_html( PlanLimitLabels::notice( $orders, $has_room ) ),
+			esc_html( $detail !== '' ? $detail : PlanLimitLabels::nextStep( $room ) ),
 			$actions
 		);
 	}

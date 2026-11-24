@@ -2,6 +2,9 @@
 
 namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices;
 
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\InvoiceUsage;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitLabels;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -22,12 +25,26 @@ class InvoicePresenter {
 	 */
 	protected $advice;
 
-	public function __construct( InvoiceRepository $repository, SefazRejectionAdvice $advice ) {
+	/**
+	 * @var InvoiceUsage
+	 */
+	protected $usage;
+
+	/**
+	 * @param InvoiceUsage $usage The use of the month: an order the plan limit refused is told to try again once the
+	 *                            plan has invoices for it.
+	 */
+	public function __construct( InvoiceRepository $repository, SefazRejectionAdvice $advice, InvoiceUsage $usage ) {
 		$this->repository = $repository;
 		$this->advice = $advice;
+		$this->usage = $usage;
 	}
 
 	/**
+	 * `orderCreatedAt` and `stateChangedAt` (when the invoice moved to its state) tell how old an invoice waiting for
+	 * the store owner is. `planLimit` is set only for an emission the plan limit refused: `hasRoom` once the plan has
+	 * invoices for it, when the message kept ("Upgrade your plan...") gives way to one that tells to try again.
+	 *
 	 * @return array
 	 */
 	public function present( \WC_Order $order, ?InvoiceRecord $record ): array {
@@ -35,15 +52,21 @@ class InvoicePresenter {
 		$now = time();
 		$deadline = $record->cancelDeadline();
 		$has_files = $record->is( InvoiceRecord::AUTHORIZED, InvoiceRecord::CANCELLED ) && $record->key() !== '';
+		$created = $order->get_date_created();
+		$state_changed = $record->stateChangedAt();
+		$plan_room = $this->hasPlanRoom( $record );
 
 		return [
 			'orderId' => $order->get_id(),
 			'orderNumber' => (string) $order->get_order_number(),
 			'orderEditUrl' => $order->get_edit_order_url(),
 			'customerName' => trim( $order->get_formatted_billing_full_name() ),
+			'orderCreatedAt' => $created ? gmdate( 'c', $created->getTimestamp() ) : null,
 			'state' => $record->state() !== '' ? $record->state() : 'none',
 			'stateLabel' => InvoiceLabels::state( $record->state() ),
-			'message' => $record->message(),
+			'stateChangedAt' => $state_changed > 0 ? gmdate( 'c', $state_changed ) : null,
+			'message' => $this->message( $record ),
+			'planLimit' => $record->isPlanLimitFailure() ? [ 'hasRoom' => $plan_room ] : null,
 			'advice' => $this->advice->forRecord( $record ),
 			'reasons' => array_map( [ $this, 'presentReason' ], $record->reasons() ),
 			'aiNcmAvailable' => $record->aiNcmAvailable(),
@@ -63,10 +86,28 @@ class InvoicePresenter {
 			'canEmit' => $record->canEmit( $now ),
 			'canRefresh' => $record->canRefresh(),
 			'canCancel' => $record->canCancel( $now ),
+			'canIgnore' => $record->canIgnore(),
 			'downloads' => $has_files
 				? $this->downloads( $order->get_id(), '', $record->is( InvoiceRecord::CANCELLED ) )
 				: null,
 		];
+	}
+
+	/**
+	 * The message of the invoice on every screen (the order box, the pending list, the NF-e column, Correios
+	 * Automático): the one kept on the record, but for an order the plan limit refused once the plan has invoices for
+	 * it, which is told to try again instead of to change the plan.
+	 */
+	public function message( InvoiceRecord $record ): string {
+		return $this->hasPlanRoom( $record ) ? PlanLimitLabels::refusedWithRoom() : $record->message();
+	}
+
+	/**
+	 * An order the plan limit refused, and the plan has invoices for it now. The use is read only for those orders:
+	 * reading it may queue a read of SquidCore.
+	 */
+	private function hasPlanRoom( InvoiceRecord $record ): bool {
+		return $record->isPlanLimitFailure() && $this->usage->hasRoom();
 	}
 
 	/**

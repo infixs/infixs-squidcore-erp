@@ -49,6 +49,49 @@ class InvoiceLabels {
 	}
 
 	/**
+	 * When the invoice moved to its state, for the states that wait for the store owner ("Failed on 14/11/2026
+	 * 21:30"); blank for the others. The admin app has the same sentences in its translations.
+	 *
+	 * @param int $timestamp Unix time of the change.
+	 */
+	public static function stateSince( string $state, int $timestamp ): string {
+		$when = self::dateTime( $timestamp );
+
+		switch ( $state ) {
+			case InvoiceRecord::BLOCKED:
+				/* translators: %s: date and time. */
+				return sprintf( __( 'Pending items since %s', 'infixs-squidcore-erp' ), $when );
+			case InvoiceRecord::ERROR:
+				/* translators: %s: date and time. */
+				return sprintf( __( 'Rejected on %s', 'infixs-squidcore-erp' ), $when );
+			case InvoiceRecord::DENIED:
+				/* translators: %s: date and time. */
+				return sprintf( __( 'Denied on %s', 'infixs-squidcore-erp' ), $when );
+			case InvoiceRecord::FAILED:
+				/* translators: %s: date and time. */
+				return sprintf( __( 'Failed on %s', 'infixs-squidcore-erp' ), $when );
+		}
+
+		return '';
+	}
+
+	/**
+	 * Why the order goes without an invoice when the store owner chose "Ignore": the order note and the message of the
+	 * record.
+	 *
+	 * @param string $by        Name of who ignored it.
+	 * @param int    $timestamp Unix time.
+	 */
+	public static function ignored( string $by, int $timestamp ): string {
+		return sprintf(
+			/* translators: 1: name of the user, 2: date and time. */
+			__( 'Invoice ignored by %1$s on %2$s. To issue it later, click "Issue now".', 'infixs-squidcore-erp' ),
+			$by,
+			self::dateTime( $timestamp )
+		);
+	}
+
+	/**
 	 * What the store owner has to do about an authorized invoice.
 	 */
 	public static function attention( string $reason ): string {

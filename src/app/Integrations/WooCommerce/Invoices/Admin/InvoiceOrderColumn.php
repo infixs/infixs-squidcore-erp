@@ -6,6 +6,7 @@ use Infixs\SquidCore\Integrations\CorreiosAutomatico\CorreiosAutomatico;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotService;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceApi;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceLabels;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoicePresenter;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceRecord;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceRepository;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceUrls;
@@ -53,10 +54,19 @@ class InvoiceOrderColumn {
 	 */
 	protected $correios;
 
-	public function __construct( InvoiceRepository $repository, DanfeSnapshotService $danfe, CorreiosAutomatico $correios ) {
+	/**
+	 * @var InvoicePresenter
+	 */
+	protected $presenter;
+
+	/**
+	 * @param InvoicePresenter $presenter The message of the invoice, as the order box tells it.
+	 */
+	public function __construct( InvoiceRepository $repository, DanfeSnapshotService $danfe, CorreiosAutomatico $correios, InvoicePresenter $presenter ) {
 		$this->repository = $repository;
 		$this->danfe = $danfe;
 		$this->correios = $correios;
+		$this->presenter = $presenter;
 	}
 
 	public function register(): void {
@@ -128,7 +138,8 @@ class InvoiceOrderColumn {
 		}
 
 		$label = InvoiceLabels::state( $record->state() );
-		$title = $record->message() !== '' ? $record->message() : $label;
+		$message = $this->presenter->message( $record );
+		$title = $message !== '' ? $message : $label;
 		$class = self::STATUS_CLASSES[ $record->state() ] ?? 'status-cancelled';
 
 		if ( $record->is( InvoiceRecord::AUTHORIZED, InvoiceRecord::CANCELLED ) && $record->number() !== '' ) {

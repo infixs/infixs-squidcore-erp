@@ -281,9 +281,12 @@ class PlanLimitRetry {
 			return null;
 		}
 
-		$record = $this->invoices->emit( $order, InvoiceService::TRIGGER_MANUAL );
+		// Checked again under the lock of the emission: the store owner may have ignored the invoice since it was read.
+		$record = $this->invoices->emit( $order, InvoiceService::TRIGGER_MANUAL, function ( InvoiceRecord $record ): bool {
+			return $record->isPlanLimitFailure();
+		} );
 
-		// Another request holds the invoice (an emission on its way): nothing to do here.
+		// Another request holds the invoice (an emission on its way), or the limit no longer holds it: nothing to do.
 		if ( is_wp_error( $record ) ) {
 			return null;
 		}

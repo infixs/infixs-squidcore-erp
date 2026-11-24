@@ -64,6 +64,21 @@ class OrderInvoiceV1Controller extends Controller {
 		return $this->respond( $order, $this->service()->cancel( $order, Sanitizer::textarea( $body['justificativa'] ?? '' ) ) );
 	}
 
+	/**
+	 * "Ignore": the order goes without an invoice of SquidCore, named after the user who chose it.
+	 */
+	public function ignore( \WP_REST_Request $request ) {
+		$order = $this->order( $request );
+
+		if ( is_wp_error( $order ) ) {
+			return $order;
+		}
+
+		$user = wp_get_current_user();
+
+		return $this->respond( $order, $this->service()->ignore( $order, $user->display_name !== '' ? $user->display_name : $user->user_login ) );
+	}
+
 	public function fillNcm( \WP_REST_Request $request ) {
 		$order = $this->order( $request );
 

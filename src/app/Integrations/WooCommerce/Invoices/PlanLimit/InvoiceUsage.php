@@ -14,13 +14,15 @@ defined( 'ABSPATH' ) || exit;
  * and kept for the screens, which never call SquidCore while a page loads.
  *
  * A screen reading a use older than 10 minutes, or of a month already over, queues a new read; an authorized invoice
- * and a 402 of the plan limit queue one too, and "Refresh" reads it at once. Shown only for an account whose limits
- * SquidCore applies (ENFORCED): hidden when the plan has no limit, when the limits are off (OFF) or only measured
- * (SHADOW, where nothing the customer sees may change), and when SquidCore does not have the route (an older version
- * answers 404, a token without the NF-e scopes 403), which is then read again only every 6 hours. Any other failure
- * keeps the last use and tries again every 10 minutes, but a use stops showing once its month is over or a day after
- * it was read. The use belongs to the connection it was read through: it is forgotten when the store points to
- * another one.
+ * and a 402 of the plan limit queue one too, and "Refresh" reads it at once. A 402 of the plan limit is an answer of
+ * SquidCore as well: until that read, the use kept shows the limit reached, so no screen tells of invoices left.
+ * Shown only for an account whose limits SquidCore applies (ENFORCED): hidden when the plan has no limit, when the
+ * limits are off (OFF) or only measured (SHADOW, where nothing the customer sees may change), and when SquidCore does
+ * not have the route (an older version answers 404, a token without the NF-e scopes 403), which is then read again
+ * only every 6 hours. Hidden is not unknown, though: a plan without a limit, SHADOW and OFF leave room for every order
+ * the limit refused (room()). Any other failure keeps the last use and tries again every 10 minutes, but a use stops
+ * showing once its month is over or a day after it was read. The use belongs to the connection it was read through:
+ * it is forgotten when the store points to another one.
  *
  * @package Infixs\SquidCore
  * @since   1.5.0
@@ -30,8 +32,9 @@ class InvoiceUsage {
 	public const HOOK = 'infixs_squidcore_invoice_usage_refresh';
 
 	/**
-	 * Last read: {status: ok|unsupported, usage: {used, limit, enforcement, periodStart, periodEnd}|null, checkedAt,
-	 * attemptedAt}. `checkedAt` is when SquidCore gave that answer, `attemptedAt` the last try, failed ones included.
+	 * Last read: {status: ok|unsupported, usage: {used, limit, enforcement, periodStart, periodEnd, reached?}|null,
+	 * checkedAt, attemptedAt}. `checkedAt` is when SquidCore gave that answer, `attemptedAt` the last try, failed ones
+	 * included; `reached` is set by a 402 of the plan limit after the read.
 	 */
 	public const TRANSIENT = 'infixs_squidcore_invoice_usage';
 
@@ -45,6 +48,22 @@ class InvoiceUsage {
 	public const LEVEL_NEAR = 'near';
 
 	public const LEVEL_REACHED = 'reached';
+
+	/**
+	 * room(): the use of the month leaves invoices for every order the limit refused, or no limit applies to the
+	 * account (a plan without one, SHADOW, OFF), where SquidCore answers no 402.
+	 */
+	public const ROOM_ALL = 'all';
+
+	/**
+	 * room(): invoices for some of the orders the limit refused.
+	 */
+	public const ROOM_SOME = 'some';
+
+	/**
+	 * room(): the limit is reached, or the use is unknown.
+	 */
+	public const ROOM_NONE = 'none';
 
 	private const STATUS_OK = 'ok';
 
@@ -106,6 +125,7 @@ class InvoiceUsage {
 	public function register(): void {
 		add_action( self::HOOK, [ $this, 'refreshInBackground' ] );
 		add_action( 'infixs_squidcore_invoice_authorized', [ $this, 'refreshSoon' ] );
+		add_action( 'infixs_squidcore_invoice_plan_limit_reached', [ $this, 'noteLimitReached' ], 10, 2 );
 		add_action( 'infixs_squidcore_invoice_plan_limit_reached', [ $this, 'refreshSoon' ] );
 		add_action( 'infixs_squidcore_connection_changed', [ $this, 'forget' ] );
 	}
@@ -118,17 +138,45 @@ class InvoiceUsage {
 	 *         route, or the last use is of a month already over or too old.
 	 */
 	public function current(): ?array {
-		if ( ! $this->canRead() ) {
-			return null;
+		$entry = $this->latest();
+
+		return $entry !== null ? $this->present( $entry ) : null;
+	}
+
+	/**
+	 * How far the use of the month goes for the orders the limit refused, from the last read only, like current():
+	 * ROOM_ALL, ROOM_SOME or ROOM_NONE. ROOM_NONE while the use is unknown (not read yet, SquidCore without the route,
+	 * a use of a month already over or too old) and after a 402 of the plan limit, until the next read.
+	 *
+	 * @param int $orders Orders the limit refused.
+	 */
+	public function room( int $orders ): string {
+		$entry = $this->latest();
+		$usage = $entry !== null ? $this->known( $entry ) : null;
+
+		if ( $usage === null || ! empty( $usage['reached'] ) ) {
+			return self::ROOM_NONE;
 		}
 
-		$entry = $this->entry();
-
-		if ( $this->isStale( $entry ) ) {
-			$this->queue->scheduleBy( self::HOOK, [], time(), PlanLimitRetry::PRIORITY );
+		if ( $usage['limit'] === null || $usage['enforcement'] !== self::ENFORCED ) {
+			return self::ROOM_ALL;
 		}
 
-		return $this->present( $entry );
+		$remaining = (int) $usage['limit'] - (int) $usage['used'];
+
+		if ( $remaining <= 0 ) {
+			return self::ROOM_NONE;
+		}
+
+		return $remaining >= $orders ? self::ROOM_ALL : self::ROOM_SOME;
+	}
+
+	/**
+	 * Whether the use of the month is known and leaves invoices to issue: after a plan change, the orders the limit
+	 * refused can go out now (see room()).
+	 */
+	public function hasRoom(): bool {
+		return $this->room( 1 ) !== self::ROOM_NONE;
 	}
 
 	/**
@@ -163,6 +211,38 @@ class InvoiceUsage {
 	}
 
 	/**
+	 * SquidCore refused an invoice for the plan limit: the use kept takes what the 402 told (the use and the limit of
+	 * the month, or only that the limit was reached), so a use read before it no longer shows invoices left, even one
+	 * read without a limit or with the limits not applied (SHADOW, OFF). The read refreshSoon() queues brings the whole
+	 * use. Nothing changes when no use was read yet, or for a refusal of another metric, which says nothing about the
+	 * invoices of the month.
+	 *
+	 * @param int   $orderId Order id (unused).
+	 * @param array $limit   What the 402 told: metric, limit (null: no limit) and used.
+	 */
+	public function noteLimitReached( $orderId = 0, $limit = [] ): void {
+		$entry = $this->entry();
+		$usage = $entry['usage'] ?? null;
+		$limit = is_array( $limit ) ? $limit : [];
+		$metric = is_string( $limit['metric'] ?? null ) ? $limit['metric'] : '';
+
+		if ( ( $entry['status'] ?? '' ) !== self::STATUS_OK || ! is_array( $usage ) || ! in_array( $metric, [ '', self::METRIC ], true ) ) {
+			return;
+		}
+
+		if ( isset( $limit['limit'] ) && is_numeric( $limit['limit'] ) ) {
+			$usage['limit'] = max( 0, (int) $limit['limit'] );
+			$usage['used'] = max( isset( $limit['used'] ) && is_numeric( $limit['used'] ) ? (int) $limit['used'] : 0, $usage['limit'] );
+		} elseif ( isset( $usage['limit'] ) ) {
+			$usage['used'] = max( (int) $usage['used'], (int) $usage['limit'] );
+		}
+
+		$usage['reached'] = true;
+		$entry['usage'] = $usage;
+		set_transient( self::TRANSIENT, $entry, self::KEEP_FOR );
+	}
+
+	/**
 	 * The store points to another connection (new credential, other API, none): the use read through the previous
 	 * one is of another account, or of another SquidCore.
 	 */
@@ -175,6 +255,25 @@ class InvoiceUsage {
 	 */
 	private function canRead(): bool {
 		return $this->connection->isConnected() && $this->connection->invoicePermission() !== false;
+	}
+
+	/**
+	 * The last read, queueing a new one when it is old.
+	 *
+	 * @return array|null Null when the use cannot be read (see canRead()).
+	 */
+	private function latest(): ?array {
+		if ( ! $this->canRead() ) {
+			return null;
+		}
+
+		$entry = $this->entry();
+
+		if ( $this->isStale( $entry ) ) {
+			$this->queue->scheduleBy( self::HOOK, [], time(), PlanLimitRetry::PRIORITY );
+		}
+
+		return $entry;
 	}
 
 	/**
@@ -236,13 +335,9 @@ class InvoiceUsage {
 	 * @return array|null See current().
 	 */
 	private function present( array $entry ): ?array {
-		$usage = $entry['usage'] ?? null;
+		$usage = $this->known( $entry );
 
-		if ( ( $entry['status'] ?? '' ) !== self::STATUS_OK || ! is_array( $usage ) || $usage['limit'] === null || $usage['enforcement'] !== self::ENFORCED ) {
-			return null;
-		}
-
-		if ( $this->isPeriodOver( $usage ) || time() - (int) ( $entry['checkedAt'] ?? 0 ) >= self::KEEP_FOR ) {
+		if ( $usage === null || $usage['limit'] === null || $usage['enforcement'] !== self::ENFORCED ) {
 			return null;
 		}
 
@@ -258,6 +353,25 @@ class InvoiceUsage {
 			'periodEnd' => $usage['periodEnd'] !== '' ? (string) $usage['periodEnd'] : null,
 			'checkedAt' => gmdate( 'c', (int) $entry['checkedAt'] ),
 		];
+	}
+
+	/**
+	 * The use of a good read that still holds: neither of a month already over nor read more than a day ago.
+	 *
+	 * @return array|null The use kept (see parse()), null otherwise.
+	 */
+	private function known( array $entry ): ?array {
+		$usage = $entry['usage'] ?? null;
+
+		if ( ( $entry['status'] ?? '' ) !== self::STATUS_OK || ! is_array( $usage ) ) {
+			return null;
+		}
+
+		if ( $this->isPeriodOver( $usage ) || time() - (int) ( $entry['checkedAt'] ?? 0 ) >= self::KEEP_FOR ) {
+			return null;
+		}
+
+		return $usage;
 	}
 
 	private function level( int $used, int $limit ): string {
