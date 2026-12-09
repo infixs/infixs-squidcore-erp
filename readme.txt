@@ -2,9 +2,9 @@
 Contributors: Infixs
 Tags: erp, nfe, nota fiscal, invoice, brazil
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.2
+Stable tag: 1.7.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -158,6 +158,9 @@ No. Sync and invoice requests run in the background, with automatic retries when
 6. Connecting the store to a SquidCore account
 
 == Changelog ==
+
+= 1.7.3 - 2026-12-09 =
+* Compatibility: tested with WordPress 7.2 and WooCommerce 11.3.1
 
 = 1.7.2 - 2026-11-18 =
 * Performance: the pending invoices, the invoice counts of the dashboard and the orders refused by the plan limit load fast in stores with many orders

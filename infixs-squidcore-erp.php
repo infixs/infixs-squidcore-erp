@@ -12,12 +12,12 @@
  * Plugin Name:       		SquidCore - ERP & CRM Platform
  * Plugin URI:        		https://squidcore.com
  * Description:       		Manage your business operations with SquidCore ERP & CRM Platform.
- * Version:           		1.7.2
+ * Version:           		1.7.3
  * Requires at least: 		6.0
  * Requires PHP:      		7.4
  * Requires Plugins:  		woocommerce
  * WC requires at least:	8.0
- * WC tested up to:      	11.2.1
+ * WC tested up to:      	11.3.1
  * Author:            		Infixs Technology
  * Author URI:        		https://infixs.com
  * Text Domain:       		infixs-squidcore-erp
