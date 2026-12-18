@@ -27,6 +27,7 @@ use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotJobs;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotRepository;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotService;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeXmlParser;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Front\Emails\ServiceInvoiceMailer;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Front\InvoiceCustomerArea;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Front\InvoiceCustomerDownload;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceApi;
@@ -42,6 +43,8 @@ use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceScheduler;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceSettings;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\NfeNumberingApi;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\NfseFixAdvice;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\NfseStatus;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\InvoiceUsage;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitRetry;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitStatus;
@@ -284,7 +287,7 @@ class AppServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( MissingNcmProductsView::class, function ( $app ) {
-			return new MissingNcmProductsView( $app->make( NcmCoverage::class ) );
+			return new MissingNcmProductsView( $app->make( NcmCoverage::class ), $app->make( InvoiceSettings::class ) );
 		} );
 
 		$this->registerFiscalImport();
@@ -530,8 +533,8 @@ class AppServiceProvider extends ServiceProvider {
 			return new InvoiceRepository( $app->make( ActivityRepository::class ), $app->make( InvoiceOrderLookup::class ) );
 		} );
 
-		$this->app->singleton( InvoiceEligibility::class, function () {
-			return new InvoiceEligibility();
+		$this->app->singleton( InvoiceEligibility::class, function ( $app ) {
+			return new InvoiceEligibility( $app->make( InvoiceSettings::class ) );
 		} );
 
 		$this->app->singleton( SefazRejectionAdvice::class, function ( $app ) {
@@ -539,11 +542,19 @@ class AppServiceProvider extends ServiceProvider {
 		} );
 
 		$this->app->singleton( InvoicePresenter::class, function ( $app ) {
-			return new InvoicePresenter( $app->make( InvoiceRepository::class ), $app->make( SefazRejectionAdvice::class ), $app->make( InvoiceUsage::class ) );
+			return new InvoicePresenter( $app->make( InvoiceRepository::class ), $app->make( SefazRejectionAdvice::class ), $app->make( InvoiceUsage::class ), $app->make( InvoiceSettings::class ), $app->make( NfseFixAdvice::class ) );
+		} );
+
+		$this->app->singleton( NfseFixAdvice::class, function ( $app ) {
+			return new NfseFixAdvice( $app->make( SquidCoreUrls::class ) );
 		} );
 
 		$this->app->singleton( InvoiceApi::class, function ( $app ) {
 			return new InvoiceApi( $app->make( SquidCoreClient::class ) );
+		} );
+
+		$this->app->singleton( NfseStatus::class, function ( $app ) {
+			return new NfseStatus( $app->make( InvoiceApi::class ), $app->make( ConnectionService::class ), $app->make( SquidCoreUrls::class ) );
 		} );
 
 		$this->app->singleton( InvoiceService::class, function ( $app ) {
@@ -705,6 +716,10 @@ class AppServiceProvider extends ServiceProvider {
 			return new InvoiceCustomerArea( $app->make( InvoiceService::class ), $app->make( InvoiceSettings::class ), $app->make( 'view' ) );
 		} );
 
+		$this->app->singleton( ServiceInvoiceMailer::class, function ( $app ) {
+			return new ServiceInvoiceMailer( $app->make( InvoiceService::class ), $app->make( InvoiceSettings::class ) );
+		} );
+
 		$this->app->singleton( InvoiceMetaBox::class, function ( $app ) {
 			return new InvoiceMetaBox(
 				$app->make( InvoiceService::class ),
@@ -831,6 +846,8 @@ class AppServiceProvider extends ServiceProvider {
 		$this->app->make( InvoiceAdminDownload::class )->register();
 		$this->app->make( InvoiceCustomerDownload::class )->register();
 		$this->app->make( InvoiceCustomerArea::class )->register();
+		// Adds the email of the NFS-e to WooCommerce (woocommerce_email_classes) and sends it once an NFS-e is authorized.
+		$this->app->make( ServiceInvoiceMailer::class )->register();
 		$this->app->make( InvoiceMetaBox::class )->register();
 		$this->app->make( InvoiceOrderColumn::class )->register();
 		$this->app->make( InvoiceOrderActions::class )->register();

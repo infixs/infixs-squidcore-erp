@@ -5,6 +5,7 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices\Admin;
 use Infixs\SquidCore\AvelPress\View\View;
 use Infixs\SquidCore\Integrations\CorreiosAutomatico\CorreiosAutomatico;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotService;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\DocumentType;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceLabels;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoicePresenter;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceRecord;
@@ -17,10 +18,11 @@ use Infixs\SquidCore\Support\SquidCoreUrls;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * "Invoice (NF-e)" box on the order edit screen (with and without HPOS).
+ * "Invoice" box on the order edit screen (with and without HPOS), for the NF-e and for the NFS-e.
  *
  * The box is rendered on the server; its script calls the order invoice REST routes, which answer with the box
- * rendered again, so an action never reloads the page (unsaved order changes are kept).
+ * rendered again, so an action never reloads the page (unsaved order changes are kept). The NFS-e has no NCM nor
+ * simplified DANFE, tells the national issuer where the NF-e tells SEFAZ, and shows its verification code.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -89,7 +91,7 @@ class InvoiceMetaBox {
 			return;
 		}
 
-		add_meta_box( self::ID, __( 'Invoice (NF-e)', 'infixs-squidcore-erp' ), [ $this, 'render' ], OrderScreen::id(), 'side', 'default' );
+		add_meta_box( self::ID, __( 'Invoice', 'infixs-squidcore-erp' ), [ $this, 'render' ], OrderScreen::id(), 'side', 'default' );
 	}
 
 	/**
@@ -159,10 +161,12 @@ class InvoiceMetaBox {
 	private function viewData( \WC_Order $order, array $notice ): array {
 		$record = $this->service->find( $order );
 		$invoice = $this->presenter->present( $order, $record );
+		$document = DocumentType::from( $invoice['documentType'] );
 		$state = $record ? $record->state() : '';
-		$ai_fillable = $record !== null && $record->hasAiFillableReasons();
+		// A service has no NCM: the NFS-e never offers the AI nor the hint about it.
+		$ai_fillable = $document->isNfe() && $record !== null && $record->hasAiFillableReasons();
 		// The hint invites to connect an AI, so it only makes sense while the organization has none.
-		$ncm_hint = ! $ai_fillable && ! ( $record !== null && $record->aiNcmAvailable() ) && $this->hasNcmReason( $invoice['reasons'] );
+		$ncm_hint = $document->isNfe() && ! $ai_fillable && ! ( $record !== null && $record->aiNcmAvailable() ) && $this->hasNcmReason( $invoice['reasons'] );
 		$scheduled_at = $invoice['scheduledAt'] ? strtotime( $invoice['scheduledAt'] ) : 0;
 		$deadline = $invoice['cancelDeadline'] ? strtotime( $invoice['cancelDeadline'] ) : 0;
 		$authorized_at = $invoice['invoice']['authorizedAt'] ?? null;
@@ -171,16 +175,16 @@ class InvoiceMetaBox {
 
 		return [
 			'invoice' => $invoice,
+			'is_nfse' => $document->isNfse(),
 			'notice' => $notice,
 			'is_new_order' => $order->get_status() === 'auto-draft',
 			'emit_label' => $this->emitLabel( $state ),
 			// SEFAZ may have authorized the very invoice it says it already received: refreshing comes before issuing.
 			'refresh_first' => ( $invoice['advice']['kind'] ?? '' ) === SefazRejection::ALREADY_RECEIVED,
-			'emit_confirm' => in_array( $state, [ InvoiceRecord::DENIED, InvoiceRecord::CANCELLED ], true )
-				? __( 'A new invoice will be issued for this order. Continue?', 'infixs-squidcore-erp' )
-				: '',
+			'emit_confirm' => $this->emitConfirm( $state, $record !== null && $record->documentType()->value() !== $document->value() ? $document : null ),
 			'scheduled_text' => $scheduled_at ? InvoiceLabels::dateTime( $scheduled_at ) : '',
-			'deadline_text' => $deadline ? InvoiceLabels::dateTime( $deadline ) : '',
+			'processing_text' => InvoiceLabels::processing( $document, (bool) $invoice['stalled'] ),
+			'cancel_window_text' => InvoiceLabels::cancelWindow( $document, (bool) $invoice['canCancel'], $deadline ? InvoiceLabels::dateTime( $deadline ) : '' ),
 			'authorized_text' => $authorized_at ? InvoiceLabels::dateTime( $authorized_at ) : '',
 			'state_since_text' => $record !== null && $record->stateChangedAt() > 0 ? InvoiceLabels::stateSince( $state, $record->stateChangedAt() ) : '',
 			'key_text' => isset( $invoice['invoice']['key'] ) && $invoice['invoice']['key'] !== '' ? implode( ' ', str_split( $invoice['invoice']['key'], 4 ) ) : '',
@@ -194,6 +198,8 @@ class InvoiceMetaBox {
 				'hint' => PlanLimitLabels::orderNextStep(),
 				'label' => PlanLimitLabels::seePlans(),
 			],
+			'pdf_label' => $document->isNfse() ? InvoiceLabels::pdf( $document ) : __( 'DANFE', 'infixs-squidcore-erp' ),
+			'justification_label' => InvoiceLabels::cancellationReason( $document ),
 			'min_length' => InvoiceService::JUSTIFICATION_MIN_LENGTH,
 			'max_length' => InvoiceService::JUSTIFICATION_MAX_LENGTH,
 			'danfe_print_url' => $danfe_eligible ? $this->correios->danfePrintUrl( [ $order->get_id() ] ) : '',
@@ -217,6 +223,24 @@ class InvoiceMetaBox {
 		}
 
 		return '';
+	}
+
+	/**
+	 * What the store owner confirms before the emission: the document of the order changing, since the store now
+	 * issues the other one, or a new invoice after a denied or cancelled one; blank for none.
+	 *
+	 * @param DocumentType|null $switchesTo Document the emission is for, when the invoice of the order was of the other.
+	 */
+	private function emitConfirm( string $state, ?DocumentType $switchesTo ): string {
+		if ( $switchesTo !== null ) {
+			return $switchesTo->isNfse()
+				? __( 'The store now issues NFS-e: this order will get a service invoice (NFS-e), not an NF-e. Continue?', 'infixs-squidcore-erp' )
+				: __( 'The store now issues NF-e: this order will get a product invoice (NF-e), not an NFS-e. Continue?', 'infixs-squidcore-erp' );
+		}
+
+		return in_array( $state, [ InvoiceRecord::DENIED, InvoiceRecord::CANCELLED ], true )
+			? __( 'A new invoice will be issued for this order. Continue?', 'infixs-squidcore-erp' )
+			: '';
 	}
 
 	private function emitLabel( string $state ): string {

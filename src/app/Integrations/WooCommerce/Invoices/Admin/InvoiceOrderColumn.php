@@ -15,8 +15,9 @@ use Infixs\SquidCore\Support\OrderScreen;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * "NF-e" column of the order list (with and without HPOS), with links to the full DANFE and, when Correios Automático
- * prints it, to the simplified DANFE. Reads the order metas only, never the API.
+ * "Invoice" column of the order list (with and without HPOS), for the NF-e and the NFS-e, with links to the PDF of the
+ * invoice (the full DANFE, the DANFSe) and, when Correios Automático prints it, to the simplified DANFE of the NF-e.
+ * Reads the order metas only, never the API.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -95,12 +96,12 @@ class InvoiceOrderColumn {
 			$result[ $key ] = $label;
 
 			if ( $key === 'order_status' ) {
-				$result[ self::COLUMN ] = __( 'NF-e', 'infixs-squidcore-erp' );
+				$result[ self::COLUMN ] = __( 'Invoice', 'infixs-squidcore-erp' );
 			}
 		}
 
 		if ( ! isset( $result[ self::COLUMN ] ) ) {
-			$result[ self::COLUMN ] = __( 'NF-e', 'infixs-squidcore-erp' );
+			$result[ self::COLUMN ] = __( 'Invoice', 'infixs-squidcore-erp' );
 		}
 
 		return $result;
@@ -152,7 +153,7 @@ class InvoiceOrderColumn {
 
 		if ( $record->attention() !== '' ) {
 			$class = 'status-failed';
-			$title = InvoiceLabels::attention( $record->attention() );
+			$title = InvoiceLabels::attentionOf( $record );
 			$text = '<span class="dashicons dashicons-warning" aria-hidden="true" style="font-size:14px;width:14px;height:14px;vertical-align:middle;"></span> ' . esc_html( $text );
 		} else {
 			$text = esc_html( $text );
@@ -168,18 +169,20 @@ class InvoiceOrderColumn {
 	}
 
 	/**
-	 * "DANFE" (the full PDF, for authorized and cancelled invoices) and "Label" (the simplified DANFE printed by
-	 * Correios Automático, for invoices that get one), each for the users who may open it.
+	 * "DANFE" or "DANFSe" (the PDF of the invoice, for authorized and cancelled invoices) and "Label" (the simplified
+	 * DANFE printed by Correios Automático, for the NF-e that get one), each for the users who may open it.
 	 */
 	private function links( \WC_Order $order, InvoiceRecord $record ): string {
 		$links = [];
 
 		if ( $record->is( InvoiceRecord::AUTHORIZED, InvoiceRecord::CANCELLED ) && $record->key() !== '' && current_user_can( 'edit_shop_orders' ) ) {
+			$nfse = $record->documentType()->isNfse();
+
 			$links[] = sprintf(
 				'<a href="%s" target="_blank" rel="noopener noreferrer" title="%s">%s</a>',
 				esc_url( InvoiceUrls::adminDownload( $order->get_id(), InvoiceApi::FILE_DANFE ) ),
-				esc_attr__( 'Download the full DANFE (PDF)', 'infixs-squidcore-erp' ),
-				esc_html__( 'DANFE', 'infixs-squidcore-erp' )
+				$nfse ? esc_attr__( 'Download the invoice PDF (DANFSe)', 'infixs-squidcore-erp' ) : esc_attr__( 'Download the full DANFE (PDF)', 'infixs-squidcore-erp' ),
+				$nfse ? esc_html__( 'DANFSe', 'infixs-squidcore-erp' ) : esc_html__( 'DANFE', 'infixs-squidcore-erp' )
 			);
 		}
 

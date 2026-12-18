@@ -4,18 +4,20 @@ import TableManager from "@/components/infixs/data-table/TableManager.vue";
 import SearchInput from "@/components/infixs/search-input/SearchInput.vue";
 import InvoiceUsageMeter from "@/components/plan-limit/InvoiceUsageMeter.vue";
 import PlanLimitBanner from "@/components/plan-limit/PlanLimitBanner.vue";
+import SegmentedControl, { type SegmentedOption } from "@/components/shared/SegmentedControl.vue";
 import WarningNotice from "@/components/shared/WarningNotice.vue";
 import { useI18n } from "@/composables/useI18n";
+import { useInvoiceLabels } from "@/composables/useInvoiceLabels";
 import { usePlanLimit } from "@/composables/usePlanLimit";
 import { resolveErrorMessage } from "@/lib/errors";
-import { stateOfStatus } from "@/lib/invoices";
+import { documentTypeOf, INVOICE_DOCUMENT_TYPES, stateOfStatus } from "@/lib/invoices";
 import { formatDateTime, formatMoney } from "@/lib/utils";
 import { wpRest, wpRoutes } from "@/lib/wprest";
 import { toRoute } from "@/routes/helpers";
 import { useAppStore } from "@/stores/useAppStore";
 import { useInvoiceStore } from "@/stores/useInvoiceStore";
 import { useStatusStore } from "@/stores/useStatusStore";
-import type { InvoiceRow, InvoiceStatus, OrderInvoice, UpstreamErrorData } from "@/types/api";
+import type { InvoiceDocumentType, InvoiceRow, InvoiceStatus, OrderInvoice, UpstreamErrorData } from "@/types/api";
 import type { AcceptableValue } from "reka-ui";
 import axios from "axios";
 import { ExternalLink, Loader2, RefreshCw, Settings } from "lucide-vue-next";
@@ -30,6 +32,7 @@ import SefazAdviceHint from "./SefazAdviceHint.vue";
 const ALL_STATUSES = "all";
 
 const { t } = useI18n();
+const { documentLabel } = useInvoiceLabels();
 const appStore = useAppStore();
 const statusStore = useStatusStore();
 const invoiceStore = useInvoiceStore();
@@ -41,8 +44,12 @@ const router = useRouter();
 const connectionRoute = toRoute("settings-connection");
 const invoiceSettingsRoute = toRoute("settings-invoices");
 
-/** Read by every list request, so the filters survive page changes. */
-const filters = reactive({ status: "", search: "" });
+/** Read by every list request, so the filters survive page changes. A blank document is the one the store issues. */
+const filters = reactive<{ status: string; search: string; documentType: InvoiceDocumentType | "" }>({
+  status: "",
+  search: "",
+  documentType: "",
+});
 const listError = ref<{ message: string; missingPermission: boolean } | null>(null);
 const cancelTarget = ref<InvoiceCancelTarget | null>(null);
 
@@ -71,6 +78,21 @@ table.list = async (options) => {
 };
 
 const isConnected = computed(() => connection.value?.connected ?? false);
+/** The document the store issues; the NF-e until the status says otherwise. */
+const storeDocument = computed(() => documentTypeOf(statusStore.invoices?.documentType));
+
+const documentOptions = computed<SegmentedOption<InvoiceDocumentType>[]>(() =>
+  INVOICE_DOCUMENT_TYPES.map((document) => ({ value: document, label: documentLabel(document) })),
+);
+
+/** SquidCore lists one document at a time: the store picks which, once it deals with the NFS-e. */
+const listedDocument = computed<InvoiceDocumentType>({
+  get: () => filters.documentType || storeDocument.value,
+  set: (value) => {
+    filters.documentType = value;
+    applyFilters();
+  },
+});
 
 const statusOptions = computed<{ value: string; label: string }[]>(() => [
   { value: ALL_STATUSES, label: t("invoices.filters.all", "All statuses") },
@@ -89,10 +111,28 @@ const tableTranslations = computed<DataTableV2Translations>(() => ({
 
 const { field, columnHelper } = createColumnHelper<InvoiceRow>();
 
+/** The NFS-e has no series. */
+const numberTitle = computed(() =>
+  listedDocument.value === "nfse" ? t("invoices.columns.number_nfse", "No.") : t("invoices.columns.number", "No. / Series"),
+);
+
+const numberColumn = field("number", numberTitle.value, { skeleton: { width: 70 } }, ({ row }) =>
+  row.original.number ? [row.original.number, row.original.series].filter(Boolean).join(" / ") : "—",
+);
+
 const columns = [
-  field("number", t("invoices.columns.number", "No. / Series"), { skeleton: { width: 70 } }, ({ row }) =>
-    row.original.number ? `${row.original.number} / ${row.original.series}` : "—",
-  ),
+  {
+    ...numberColumn,
+    // The table keeps its columns: the title follows the document listed as it renders.
+    id: "number",
+    header: () => numberTitle.value,
+    meta: {
+      ...numberColumn.meta,
+      get label() {
+        return numberTitle.value;
+      },
+    },
+  },
   columnHelper.display({
     id: "order",
     header: t("invoices.columns.order", "Order"),
@@ -113,6 +153,9 @@ const columns = [
           ? h("p", { class: "isce:max-w-64 isce:whitespace-normal isce:text-xs isce:text-muted-foreground" }, row.original.sefazMessage)
           : null,
         row.original.advice ? h(SefazAdviceHint, { advice: row.original.advice, class: "isce:max-w-64 isce:whitespace-normal" }) : null,
+        row.original.attentionMessage
+          ? h("p", { class: "isce:max-w-64 isce:whitespace-normal isce:text-xs isce:text-yellow-800", "data-row-attention": "" }, row.original.attentionMessage)
+          : null,
       ]),
   }),
   field("issuedAt", t("invoices.columns.authorized_at", "Authorized on"), { skeleton: { width: 110 } }, ({ row }) =>
@@ -125,7 +168,7 @@ const columns = [
       h(InvoiceRowActions, {
         row: row.original,
         onChanged: reloadAll,
-        onCancel: (target: InvoiceRow) => openCancel(target.wcOrderId, target.orderNumber, target.number),
+        onCancel: (target: InvoiceRow) => openCancel(target.wcOrderId, target.orderNumber, target.number, target.documentType, target.id),
       }),
     maxSize: Number.MIN_SAFE_INTEGER,
     enableSorting: false,
@@ -161,13 +204,17 @@ function onClearSearch() {
   applyFilters();
 }
 
-function openCancel(orderId: number, orderNumber: string, invoiceNumber: string) {
-  cancelTarget.value = { orderId, orderNumber, invoiceNumber };
+/** `invoiceId`: a row of the list, cancelled by its own id (another NFS-e of the order valid at the authority). */
+function openCancel(orderId: number, orderNumber: string, invoiceNumber: string, documentType: InvoiceDocumentType, invoiceId?: string) {
+  cancelTarget.value = { orderId, orderNumber, invoiceNumber, documentType, invoiceId };
 }
 
+/** The number cancelled is the one of the dialog: a row may not be the invoice of the order the answer brings. */
 function onCancelled(invoice: OrderInvoice) {
+  const number = cancelTarget.value?.invoiceNumber || invoice.invoice?.number || "";
+
   cancelTarget.value = null;
-  toast.success(t("invoices.toast.cancelled", "Invoice {number} cancelled.", { number: invoice.invoice?.number ?? "" }));
+  toast.success(t("invoices.toast.cancelled", "Invoice {number} cancelled.", { number }));
   if (isConnected.value) table.list();
 }
 
@@ -208,7 +255,11 @@ onMounted(async () => {
       <div>
         <h1 class="isce:text-xl">{{ t("invoices.title", "Invoices") }}</h1>
         <p class="isce:text-muted-foreground">
-          {{ t("invoices.description", "NF-e of the store orders, issued by SquidCore.") }}
+          {{
+            storeDocument === "nfse"
+              ? t("invoices.description_nfse", "NFS-e of the store orders, issued by SquidCore through the national issuer.")
+              : t("invoices.description", "NF-e of the store orders, issued by SquidCore.")
+          }}
         </p>
       </div>
       <div class="isce:flex isce:flex-wrap isce:gap-2">
@@ -266,7 +317,7 @@ onMounted(async () => {
       v-if="appStore.hasWooCommerce"
       class="isce:mt-5"
       @changed="reloadAll"
-      @cancel="(item) => openCancel(item.orderId, item.orderNumber, item.invoice?.number ?? '')"
+      @cancel="(item) => openCancel(item.orderId, item.orderNumber, item.invoice?.number ?? '', item.documentType)"
     />
 
     <div v-if="isConnected" class="isce:mt-8 isce:space-y-3">
@@ -304,6 +355,13 @@ onMounted(async () => {
       >
         <template #header>
           <div class="isce:flex isce:flex-wrap isce:items-center isce:gap-3">
+            <SegmentedControl
+              v-if="invoiceStore.handlesNfse"
+              v-model="listedDocument"
+              :options="documentOptions"
+              :label="t('invoices.filters.document', 'Invoice type')"
+              data-invoices-document
+            />
             <Select :model-value="statusFilter" @update:model-value="onStatusChange">
               <SelectTrigger class="isce:w-48" :aria-label="t('invoices.filters.status', 'Status')">
                 <SelectValue />

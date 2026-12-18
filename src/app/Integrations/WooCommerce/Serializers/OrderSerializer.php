@@ -75,6 +75,7 @@ class OrderSerializer {
 			'currency' => $order->get_currency(),
 			'total' => (string) $order->get_total(),
 			'discount_total' => (string) $order->get_discount_total(),
+			'total_refunded' => wc_format_decimal( $order->get_total_refunded(), wc_get_price_decimals() ),
 			'shipping_total' => (string) $order->get_shipping_total(),
 			'total_tax' => (string) $order->get_total_tax(),
 			'date_created' => $date_created instanceof \WC_DateTime ? $date_created->date( 'Y-m-d\TH:i:s' ) : null,

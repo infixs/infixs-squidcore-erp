@@ -31,8 +31,8 @@ defineProps<{
       </a>
     </p>
     <template v-if="detailed">
-      <p class="isce:text-muted-foreground">{{ advice.cause }}</p>
-      <ol class="isce:list-decimal isce:space-y-0.5 isce:pl-5 isce:text-muted-foreground">
+      <p v-if="advice.cause" class="isce:text-muted-foreground">{{ advice.cause }}</p>
+      <ol v-if="advice.steps.length" class="isce:list-decimal isce:space-y-0.5 isce:pl-5 isce:text-muted-foreground">
         <li v-for="(step, index) in advice.steps" :key="index">{{ step }}</li>
       </ol>
     </template>

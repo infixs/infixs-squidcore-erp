@@ -71,7 +71,7 @@ class CorreiosShippingCarrier {
 		}
 
 		// The filter Correios Automático asks the carrier of a line it does not ship with (carrier slug, shipping line).
-		$slug = $this->sanitizeSlug( apply_filters( 'infixs_correios_automatico_shipping_item_carrier', null, $item ) );
+		$slug = $this->sanitizeSlug( apply_filters( 'infixs_correios_automatico_shipping_item_carrier', null, $item ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of Correios Automático.
 
 		return null !== $slug ? $slug : $this->registrySlug( $item );
 	}

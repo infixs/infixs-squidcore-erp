@@ -8,7 +8,7 @@ use Infixs\SquidCore\AvelPress\Utils\Sanitizer;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Invoice (NF-e) options, kept under `invoices` in the plugin settings. Defaults live here.
+ * Invoice options (NF-e or NFS-e), kept under `invoices` in the plugin settings. Defaults live here.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -27,6 +27,14 @@ class InvoiceSettings {
 
 	public function __construct( SettingsRepository $settings ) {
 		$this->settings = $settings;
+	}
+
+	/**
+	 * Document the store issues for its orders: the NF-e (products) unless the store chose the NFS-e (services). An
+	 * order keeps the document of the invoice SquidCore already has for it.
+	 */
+	public function documentType(): DocumentType {
+		return DocumentType::from( $this->settings->string( 'invoices.document_type', DocumentType::NFE ) );
 	}
 
 	/**
@@ -64,15 +72,25 @@ class InvoiceSettings {
 	}
 
 	/**
-	 * @return array{enabled: bool, delayHours: int, customerEmail: bool, autoFillNcmWithAi: bool, correiosWait: bool}
+	 * Whether the customer gets an email of the store when the NFS-e of the order is authorized.
+	 */
+	public function nfseCustomerEmail(): bool {
+		return $this->settings->boolean( 'invoices.nfse_customer_email', true );
+	}
+
+	/**
+	 * @return array{documentType: string, enabled: bool, delayHours: int, customerEmail: bool, autoFillNcmWithAi: bool,
+	 *               correiosWait: bool, nfseCustomerEmail: bool}
 	 */
 	public function toArray(): array {
 		return [
+			'documentType' => $this->documentType()->value(),
 			'enabled' => $this->isEnabled(),
 			'delayHours' => $this->delayHours(),
 			'customerEmail' => $this->linksInCustomerEmail(),
 			'autoFillNcmWithAi' => $this->autoFillNcmWithAi(),
 			'correiosWait' => $this->correiosWait(),
+			'nfseCustomerEmail' => $this->nfseCustomerEmail(),
 		];
 	}
 
@@ -84,6 +102,16 @@ class InvoiceSettings {
 	public function save( array $values ) {
 		$current = $this->toArray();
 		$delay = array_key_exists( 'delayHours', $values ) ? $values['delayHours'] : $current['delayHours'];
+		$document = array_key_exists( 'documentType', $values ) ? $values['documentType'] : $current['documentType'];
+
+		if ( ! DocumentType::isValid( $document ) ) {
+			return new \WP_Error(
+				'invalid_document_type',
+				/* translators: %s: allowed values, e.g. "nfe, nfse". */
+				sprintf( __( 'Choose one of these invoice types: %s.', 'infixs-squidcore-erp' ), implode( ', ', DocumentType::values() ) ),
+				[ 'status' => 400 ]
+			);
+		}
 
 		if ( ! is_numeric( $delay ) || ! in_array( (int) $delay, self::DELAY_HOURS, true ) ) {
 			return new \WP_Error(
@@ -95,11 +123,13 @@ class InvoiceSettings {
 		}
 
 		$this->settings->update( 'invoices', [
+			'document_type' => $document,
 			'enabled' => $this->flag( $values, 'enabled', $current['enabled'] ),
 			'delay_hours' => (int) $delay,
 			'customer_email' => $this->flag( $values, 'customerEmail', $current['customerEmail'] ),
 			'auto_fill_ncm_ai' => $this->flag( $values, 'autoFillNcmWithAi', $current['autoFillNcmWithAi'] ),
 			'correios_wait' => $this->flag( $values, 'correiosWait', $current['correiosWait'] ),
+			'nfse_customer_email' => $this->flag( $values, 'nfseCustomerEmail', $current['nfseCustomerEmail'] ),
 		] );
 
 		return true;

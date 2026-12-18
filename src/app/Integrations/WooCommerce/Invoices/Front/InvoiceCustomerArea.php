@@ -4,6 +4,7 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices\Front;
 
 use Infixs\SquidCore\AvelPress\View\View;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceApi;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceLabels;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceSettings;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceUrls;
@@ -12,7 +13,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The invoice for the customer: a "Invoice" section in the order details (My Account and thank-you page) and the
- * DANFE/XML links in the completed order and customer invoice emails.
+ * PDF/XML links in the completed order and customer invoice emails. The NF-e shows its number and series with the
+ * DANFE, the NFS-e its number with the DANFSe. Only an invoice the customer may see (InvoiceService::
+ * isVisibleToCustomer(), never a homologation one on a live store) is shown.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -94,11 +97,13 @@ class InvoiceCustomerArea {
 		}
 
 		$record = $this->service->find( $order );
+		$document = $record->documentType();
 
 		return [
-			'number' => $record->number(),
-			'series' => $record->series(),
-			'danfe_url' => InvoiceUrls::customerDownload( $order, InvoiceApi::FILE_DANFE ),
+			'number_text' => InvoiceLabels::number( $document, $record->number(), $record->series() ),
+			'pdf_label' => InvoiceLabels::pdf( $document ),
+			'pdf_download_label' => InvoiceLabels::pdfDownload( $document ),
+			'pdf_url' => InvoiceUrls::customerDownload( $order, InvoiceApi::FILE_DANFE ),
 			'xml_url' => InvoiceUrls::customerDownload( $order, InvoiceApi::FILE_XML ),
 		];
 	}

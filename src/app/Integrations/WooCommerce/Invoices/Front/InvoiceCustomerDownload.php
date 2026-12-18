@@ -6,6 +6,7 @@ use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceApi;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceDownloadResponder;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceUrls;
+use Infixs\SquidCore\Support\PageCache;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,6 +45,9 @@ class InvoiceCustomerDownload {
 		if ( ! isset( $_GET[ InvoiceUrls::CUSTOMER_QUERY_VAR ] ) ) {
 			return;
 		}
+
+		// The answer depends on the key and on the invoice of the moment, so no page cache keeps it, error pages included.
+		PageCache::disable( 'SquidCore invoice download' );
 
 		$file = sanitize_key( wp_unslash( $_GET[ InvoiceUrls::CUSTOMER_QUERY_VAR ] ) );
 		$order_id = isset( $_GET['order'] ) ? absint( wp_unslash( $_GET['order'] ) ) : 0;

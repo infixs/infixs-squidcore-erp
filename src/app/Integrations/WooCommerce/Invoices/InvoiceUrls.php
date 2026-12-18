@@ -26,15 +26,18 @@ class InvoiceUrls {
 	 * Returns the raw URL (plain "&"), because it also travels in JSON to the dashboard; templates escape it with
 	 * esc_url() when printing. wp_nonce_url() would return it HTML-escaped ("&amp;") and break the JSON links.
 	 *
-	 * @param string $file InvoiceApi::FILE_DANFE, FILE_XML or FILE_CANCELLATION_XML.
-	 * @param string $invoiceId SquidCore id of an older invoice of the order; blank for the current one.
+	 * @param string            $file      InvoiceApi::FILE_DANFE, FILE_XML or FILE_CANCELLATION_XML.
+	 * @param string            $invoiceId SquidCore id of an older invoice of the order; blank for the current one.
+	 * @param DocumentType|null $document  Document of that invoice (a row of the invoices list); null for the one of
+	 *                                     the invoice of the order.
 	 */
-	public static function adminDownload( int $orderId, string $file, string $invoiceId = '' ): string {
+	public static function adminDownload( int $orderId, string $file, string $invoiceId = '', ?DocumentType $document = null ): string {
 		return add_query_arg( array_filter( [
 			'action' => self::ADMIN_DOWNLOAD_ACTION,
 			'order_id' => $orderId,
 			'file' => $file,
 			'nfe_id' => $invoiceId,
+			'document' => $document ? $document->value() : '',
 			'_wpnonce' => wp_create_nonce( self::adminNonceAction( $orderId ) ),
 		] ), admin_url( 'admin-post.php' ) );
 	}

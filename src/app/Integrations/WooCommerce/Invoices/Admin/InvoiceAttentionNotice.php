@@ -15,8 +15,8 @@ use Infixs\SquidCore\Support\SquidCoreUrls;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * "N invoices need your attention" on the order screens and the SquidCore pages. It still shows when another plugin
- * replaces the order list, since the notices of the admin header are kept.
+ * "N invoices need your attention" on the order screens and the SquidCore pages, NF-e and NFS-e alike. It still shows
+ * when another plugin replaces the order list, since the notices of the admin header are kept.
  *
  * Counts invoices waiting for the store owner (pending items, rejected, denied, failed) and authorized invoices of
  * cancelled or refunded orders. The ones the invoice limit of the plan refused get a notice of their own, once for
@@ -98,14 +98,14 @@ class InvoiceAttentionNotice {
 
 		$message = sprintf(
 			/* translators: %d: number of invoices. */
-			_n( '%d invoice (NF-e) needs your attention.', '%d invoices (NF-e) need your attention.', $count, 'infixs-squidcore-erp' ),
+			_n( '%d invoice needs your attention.', '%d invoices need your attention.', $count, 'infixs-squidcore-erp' ),
 			$count
 		);
 
 		// Only administrators open the SquidCore pages; the others are told where to look.
 		$next_step = current_user_can( 'manage_options' )
 			? sprintf( ' <a href="%s">%s</a>', esc_url( admin_url( 'admin.php?page=infixs-squidcore&path=/invoices' ) ), esc_html__( 'See the invoices', 'infixs-squidcore-erp' ) )
-			: ' ' . esc_html__( 'Open the orders flagged in the NF-e column of the orders list to see what is missing.', 'infixs-squidcore-erp' );
+			: ' ' . esc_html__( 'Open the orders flagged in the Invoice column of the orders list to see what is missing.', 'infixs-squidcore-erp' );
 
 		printf(
 			'<div class="notice notice-warning infixs-squidcore-invoice-notice"><p>%s%s</p></div>',

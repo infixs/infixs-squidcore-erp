@@ -2,6 +2,8 @@
 
 namespace Infixs\SquidCore\Integrations\WooCommerce\Products;
 
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceSettings;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -11,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * The link shows the cached number, so the list never counts. The filter adds the same condition as the count
  * (NcmCoverage::sql()) to the list query, only when asked for: subqueries over the rows of the two NCM keys, no join
  * with the metas, so the list does not read every meta of every product.
+ *
+ * A store that issues service invoices (NFS-e) has no NCM to fill: the link is not shown.
  *
  * @package Infixs\SquidCore
  * @since   1.3.0
@@ -34,8 +38,17 @@ class MissingNcmProductsView {
 	 */
 	protected $coverage;
 
-	public function __construct( NcmCoverage $coverage ) {
+	/**
+	 * @var InvoiceSettings
+	 */
+	protected $invoices;
+
+	/**
+	 * @param InvoiceSettings $invoices The document the store issues: only the NF-e needs the NCM.
+	 */
+	public function __construct( NcmCoverage $coverage, InvoiceSettings $invoices ) {
 		$this->coverage = $coverage;
+		$this->invoices = $invoices;
 	}
 
 	public function register(): void {
@@ -52,8 +65,8 @@ class MissingNcmProductsView {
 	}
 
 	/**
-	 * Adds "Without NCM (n)" after the status links, while the last count found products without NCM. The first visit
-	 * of a store that was never counted queues its first count.
+	 * Adds "Without NCM (n)" after the status links, while the last count found products without NCM and the store
+	 * issues NF-e. The first visit of a store that was never counted queues its first count.
 	 *
 	 * @param array $views Links of the list.
 	 *
@@ -61,6 +74,11 @@ class MissingNcmProductsView {
 	 */
 	public function addView( $views ) {
 		$views = is_array( $views ) ? $views : [];
+
+		if ( ! $this->invoices->documentType()->isNfe() ) {
+			return $views;
+		}
+
 		$this->coverage->ensureScheduled();
 		$count = $this->coverage->withoutNcm();
 

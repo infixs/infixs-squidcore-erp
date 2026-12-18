@@ -68,7 +68,7 @@ class InvoiceJobs {
 			return;
 		}
 
-		$reason = $this->eligibility->emitTimeSkipReason( $order );
+		$reason = $this->eligibility->emitTimeSkipReason( $order, $this->service->documentTypeOf( $record ) );
 
 		if ( $reason !== null ) {
 			$this->service->skip( $order, $reason );

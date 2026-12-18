@@ -13,7 +13,7 @@ use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Invoice (NF-e) actions of one order, used by the order screen. Answers carry the invoice and `html`, the order
+ * Invoice actions of one order (NF-e or NFS-e), used by the order screen. Answers carry the invoice and `html`, the order
  * screen box rendered again.
  *
  * @package Infixs\SquidCore
@@ -60,8 +60,10 @@ class OrderInvoiceV1Controller extends Controller {
 
 		$body = $request->get_json_params();
 		$body = is_array( $body ) ? $body : [];
+		// Another NFS-e of the order valid at the authority (a row of the invoices list); blank for the one of the order.
+		$invoice_id = is_string( $body['invoiceId'] ?? null ) ? sanitize_text_field( $body['invoiceId'] ) : '';
 
-		return $this->respond( $order, $this->service()->cancel( $order, Sanitizer::textarea( $body['justificativa'] ?? '' ) ) );
+		return $this->respond( $order, $this->service()->cancel( $order, Sanitizer::textarea( $body['justificativa'] ?? '' ), $invoice_id ) );
 	}
 
 	/**

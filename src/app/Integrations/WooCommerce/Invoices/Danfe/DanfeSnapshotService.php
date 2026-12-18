@@ -152,10 +152,14 @@ class DanfeSnapshotService {
 	}
 
 	/**
-	 * Whether the invoice gets a snapshot: authorized, with its key, and usable outside SquidCore.
+	 * Whether the invoice gets a snapshot: an NF-e (a service invoice has no DANFE), authorized, with its key, and
+	 * usable outside SquidCore.
 	 */
 	public function isEligible( InvoiceRecord $record ): bool {
-		return $record->is( InvoiceRecord::AUTHORIZED ) && $record->key() !== '' && $this->invoices->isUsable( $record );
+		return $record->documentType()->isNfe()
+			&& $record->is( InvoiceRecord::AUTHORIZED )
+			&& $record->key() !== ''
+			&& $this->invoices->isUsable( $record );
 	}
 
 	/**

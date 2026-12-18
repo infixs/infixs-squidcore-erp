@@ -5,7 +5,7 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Which orders get an invoice (NF-e) automatically, and whether an order is still paid when the emission runs.
+ * Which orders get an invoice (NF-e or NFS-e) automatically, and whether an order is still paid when the emission runs.
  *
  * The manual emission skips these rules: the store owner decides.
  *
@@ -30,13 +30,28 @@ class InvoiceEligibility {
 	private const ENDED_STATUSES = [ 'failed', 'cancelled', 'refunded', 'trash' ];
 
 	/**
+	 * @var InvoiceSettings
+	 */
+	protected $settings;
+
+	/**
+	 * @param InvoiceSettings $settings The document the store issues, told to the filters.
+	 */
+	public function __construct( InvoiceSettings $settings ) {
+		$this->settings = $settings;
+	}
+
+	/**
 	 * Why the order does not get an invoice automatically. Asked when the emission is queued.
 	 *
-	 * @param string $trigger What asks for the emission (e.g. "payment").
+	 * @param string            $trigger  What asks for the emission (e.g. "payment").
+	 * @param DocumentType|null $document Document the emission is for; null is the one the store issues.
 	 *
 	 * @return string|null Message for the order note, null when the order gets the invoice.
 	 */
-	public function automaticSkipReason( \WC_Order $order, string $trigger ): ?string {
+	public function automaticSkipReason( \WC_Order $order, string $trigger, ?DocumentType $document = null ): ?string {
+		$document = $document ?? $this->settings->documentType();
+
 		if ( $this->isSplitIntoSubOrders( $order ) ) {
 			return __( 'Automatic invoice skipped: the order was split into marketplace sub-orders.', 'infixs-squidcore-erp' );
 		}
@@ -54,19 +69,21 @@ class InvoiceEligibility {
 		}
 
 		/**
-		 * Filters whether a paid order gets its invoice (NF-e) issued automatically.
+		 * Filters whether a paid order gets its invoice (NF-e or NFS-e) issued automatically.
 		 *
 		 * @since 1.0.0
+		 * @since 1.8.0 The $document_type parameter.
 		 *
-		 * @param bool      $should_emit Whether to issue the invoice.
-		 * @param \WC_Order $order       Order.
-		 * @param string    $trigger     What asks for the emission: "payment" or "correios".
+		 * @param bool      $should_emit   Whether to issue the invoice.
+		 * @param \WC_Order $order         Order.
+		 * @param string    $trigger       What asks for the emission: "payment" or "correios".
+		 * @param string    $document_type Document the emission is for: "nfe" or "nfse".
 		 */
-		if ( ! apply_filters( 'infixs_squidcore_invoice_should_emit', true, $order, $trigger ) ) {
+		if ( ! apply_filters( 'infixs_squidcore_invoice_should_emit', true, $order, $trigger, $document->value() ) ) {
 			return __( 'Automatic invoice skipped by a customization of the store.', 'infixs-squidcore-erp' );
 		}
 
-		return $this->filteredSkipReason( $order, $trigger );
+		return $this->filteredSkipReason( $order, $trigger, $document );
 	}
 
 	/**
@@ -74,24 +91,28 @@ class InvoiceEligibility {
 	 * was queued (another plugin issued its invoice meanwhile, for example). Only the
 	 * `infixs_squidcore_invoice_skip_reason` filter is asked again.
 	 *
+	 * @param DocumentType|null $document Document the emission is for; null is the one the store issues.
+	 *
 	 * @return string|null Message for the order note, null when the emission goes on.
 	 */
-	public function emitTimeSkipReason( \WC_Order $order ): ?string {
-		return $this->filteredSkipReason( $order, self::TRIGGER_EMIT );
+	public function emitTimeSkipReason( \WC_Order $order, ?DocumentType $document = null ): ?string {
+		return $this->filteredSkipReason( $order, self::TRIGGER_EMIT, $document ?? $this->settings->documentType() );
 	}
 
-	private function filteredSkipReason( \WC_Order $order, string $trigger ): ?string {
+	private function filteredSkipReason( \WC_Order $order, string $trigger, DocumentType $document ): ?string {
 		/**
-		 * Filters why an order does not get its invoice (NF-e) issued automatically.
+		 * Filters why an order does not get its invoice (NF-e or NFS-e) issued automatically.
 		 *
 		 * @since 1.3.0
+		 * @since 1.8.0 The $document_type parameter.
 		 *
-		 * @param string|null $reason  Message for the order note, null when nothing rules the emission out.
-		 * @param \WC_Order   $order   Order.
-		 * @param string      $trigger "payment" or "correios" when the emission is queued (or asked about), "emit"
-		 *                             right before the queued emission runs.
+		 * @param string|null $reason        Message for the order note, null when nothing rules the emission out.
+		 * @param \WC_Order   $order         Order.
+		 * @param string      $trigger       "payment" or "correios" when the emission is queued (or asked about),
+		 *                                   "emit" right before the queued emission runs.
+		 * @param string      $document_type Document the emission is for: "nfe" or "nfse".
 		 */
-		$reason = apply_filters( 'infixs_squidcore_invoice_skip_reason', null, $order, $trigger );
+		$reason = apply_filters( 'infixs_squidcore_invoice_skip_reason', null, $order, $trigger, $document->value() );
 
 		return is_string( $reason ) && trim( $reason ) !== '' ? $reason : null;
 	}

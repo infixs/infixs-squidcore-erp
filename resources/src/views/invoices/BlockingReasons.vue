@@ -37,6 +37,17 @@ const showAiHint = computed(() => !aiFillable.value && props.reasons.some((reaso
         >
           {{ t("invoices.edit_product", "Edit {name}", { name: reason.productName }) }}
         </a>
+        <a
+          v-if="reason.fixUrl"
+          :href="reason.fixUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="isce:text-primary isce:underline-offset-4 isce:hover:underline"
+          data-reason-fix
+        >
+          {{ reason.fixLabel }}
+        </a>
+        <span v-else-if="reason.fixLabel" class="isce:text-muted-foreground" data-reason-fix>{{ reason.fixLabel }}</span>
       </li>
     </ul>
 

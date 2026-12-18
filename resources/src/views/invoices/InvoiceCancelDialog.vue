@@ -3,13 +3,16 @@ import { JUSTIFICATION_MAX_LENGTH, JUSTIFICATION_MIN_LENGTH } from "@/lib/invoic
 import { useI18n } from "@/composables/useI18n";
 import { resolveErrorMessage } from "@/lib/errors";
 import { useInvoiceStore } from "@/stores/useInvoiceStore";
-import type { OrderInvoice } from "@/types/api";
+import type { InvoiceDocumentType, OrderInvoice } from "@/types/api";
 import { Loader2 } from "lucide-vue-next";
 
 export interface InvoiceCancelTarget {
   orderId: number;
   orderNumber: string;
   invoiceNumber: string;
+  documentType: InvoiceDocumentType;
+  /** The invoice of a list row, cancelled by its id; absent for the invoice of the order. */
+  invoiceId?: string;
 }
 
 const props = defineProps<{
@@ -29,6 +32,7 @@ const error = ref("");
 const isSubmitting = ref(false);
 
 const length = computed(() => justification.value.trim().length);
+const isNfse = computed(() => props.target?.documentType === "nfse");
 const isValid = computed(() => length.value >= JUSTIFICATION_MIN_LENGTH && length.value <= JUSTIFICATION_MAX_LENGTH);
 
 watch(
@@ -50,7 +54,7 @@ async function submit() {
   error.value = "";
 
   try {
-    const invoice = await invoiceStore.cancel(props.target.orderId, justification.value.trim());
+    const invoice = await invoiceStore.cancel(props.target.orderId, justification.value.trim(), props.target.invoiceId);
     emit("cancelled", invoice);
   } catch (exception) {
     error.value = resolveErrorMessage(exception);
@@ -67,17 +71,27 @@ async function submit() {
         <DialogTitle>{{ t("invoices.cancel.title", "Cancel invoice") }}</DialogTitle>
         <DialogDescription v-if="target">
           {{
-            t("invoices.cancel.description", "Invoice {number} of order #{order}. SEFAZ accepts the cancellation up to 24 hours after the authorization.", {
-              number: target.invoiceNumber,
-              order: target.orderNumber,
-            })
+            isNfse
+              ? t(
+                  "invoices.cancel.description_nfse",
+                  "NFS-e {number} of order #{order}. The national issuer accepts the cancellation within the cancellation window of the municipality.",
+                  { number: target.invoiceNumber, order: target.orderNumber },
+                )
+              : t("invoices.cancel.description", "Invoice {number} of order #{order}. SEFAZ accepts the cancellation up to 24 hours after the authorization.", {
+                  number: target.invoiceNumber,
+                  order: target.orderNumber,
+                })
           }}
         </DialogDescription>
       </DialogHeader>
 
       <div class="isce:space-y-2">
         <Label for="squidcore-invoice-justification" class="isce:text-foreground">
-          {{ t("invoices.cancel.reason", "Reason for the cancellation (sent to SEFAZ)") }}
+          {{
+            isNfse
+              ? t("invoices.cancel.reason_nfse", "Reason for the cancellation (sent to the national issuer)")
+              : t("invoices.cancel.reason", "Reason for the cancellation (sent to SEFAZ)")
+          }}
         </Label>
         <Textarea
           id="squidcore-invoice-justification"

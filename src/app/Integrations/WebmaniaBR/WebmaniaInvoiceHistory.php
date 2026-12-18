@@ -2,6 +2,8 @@
 
 namespace Infixs\SquidCore\Integrations\WebmaniaBR;
 
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\DocumentType;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,18 +41,23 @@ class WebmaniaInvoiceHistory {
 	public const LAST_NUMBERS_ORDERS = 500;
 
 	/**
-	 * The WebmaniaBR NF-e that rules out an automatic invoice of SquidCore: the first entry that is not a service
-	 * invoice and was not rejected or cancelled. Any other status counts (approved, processing, blank or unknown),
-	 * as WebmaniaBR itself does not issue again for an order that has an entry.
+	 * The WebmaniaBR invoice that rules out an automatic invoice of SquidCore of the same document: the first entry of
+	 * that document (a service invoice for the NFS-e, any other model for the NF-e) that was not rejected or
+	 * cancelled. Any other status counts (approved, processing, blank or unknown), as WebmaniaBR itself does not issue
+	 * again for an order that has an entry.
+	 *
+	 * @param DocumentType|null $document Document SquidCore would issue; null is the NF-e.
 	 *
 	 * @return array{number: string, series: string, status: string}|null Null when the order has no such entry.
 	 */
-	public function blocksAutomaticEmission( \WC_Order $order ): ?array {
+	public function blocksAutomaticEmission( \WC_Order $order, ?DocumentType $document = null ): ?array {
+		$service = $document !== null && $document->isNfse();
+
 		foreach ( $this->entries( $order ) as $entry ) {
 			$model = strtolower( trim( $this->text( $entry['modelo'] ?? '' ) ) );
 			$status = strtolower( trim( $this->text( $entry['status'] ?? '' ) ) );
 
-			if ( in_array( $model, self::SERVICE_MODELS, true ) || in_array( $status, self::VOID_STATUSES, true ) ) {
+			if ( in_array( $model, self::SERVICE_MODELS, true ) !== $service || in_array( $status, self::VOID_STATUSES, true ) ) {
 				continue;
 			}
 

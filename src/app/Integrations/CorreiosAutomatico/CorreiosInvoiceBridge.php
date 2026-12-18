@@ -129,7 +129,7 @@ class CorreiosInvoiceBridge {
 			return $invoice;
 		}
 
-		$record = $this->service->find( $order );
+		$record = $this->nfeRecord( $order );
 
 		if ( ! $record || ! $record->is( InvoiceRecord::AUTHORIZED ) || $record->key() === '' || ! $this->service->isUsable( $record ) ) {
 			return $invoice;
@@ -166,7 +166,7 @@ class CorreiosInvoiceBridge {
 			return $danfe;
 		}
 
-		$record = $this->service->find( $order );
+		$record = $this->nfeRecord( $order );
 
 		if ( ! $record || ! $this->danfe->isEligible( $record ) || ! self::holdsInvoice( $record, $context['invoice'] ?? null ) ) {
 			return $danfe;
@@ -204,7 +204,7 @@ class CorreiosInvoiceBridge {
 		}
 
 		$context = is_array( $context ) ? $context : [];
-		$record = empty( $context['vendor_id'] ) ? $this->service->find( $order ) : null;
+		$record = empty( $context['vendor_id'] ) ? $this->nfeRecord( $order ) : null;
 
 		if ( ! $record || ! isset( self::PANEL_STATES[ $record->state() ] ) || ! self::holdsInvoice( $record, $context['invoice'] ?? null ) ) {
 			return $status;
@@ -254,7 +254,7 @@ class CorreiosInvoiceBridge {
 			return false;
 		}
 
-		$record = $this->service->find( $order );
+		$record = $this->nfeRecord( $order );
 
 		if ( $record && $record->environment() !== '' && ! $this->service->isUsable( $record ) ) {
 			return false;
@@ -292,7 +292,7 @@ class CorreiosInvoiceBridge {
 	public function onAuthorized( $orderId, $invoice, $order = null ): void {
 		$order = $this->order( $orderId, $order );
 		$key = $this->digits( $invoice['key'] ?? '' );
-		$record = $order ? $this->service->find( $order ) : null;
+		$record = $order ? $this->nfeRecord( $order ) : null;
 
 		if ( $record && $this->service->isUsable( $record ) && $key !== '' && $this->digits( $order->get_meta( self::KEY_META, true ) ) === '' && trim( (string) $order->get_meta( self::NUMBER_META, true ) ) === '' ) {
 			$order->update_meta_data( self::NUMBER_META, sanitize_text_field( (string) ( $invoice['number'] ?? '' ) ) );
@@ -300,7 +300,7 @@ class CorreiosInvoiceBridge {
 			$order->save_meta_data();
 		}
 
-		do_action( 'infixs_correios_automatico_order_invoice_ready', (int) $orderId );
+		do_action( 'infixs_correios_automatico_order_invoice_ready', (int) $orderId ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of Correios Automático.
 	}
 
 	/**
@@ -309,7 +309,7 @@ class CorreiosInvoiceBridge {
 	 * @param string $message Message for the store owner.
 	 */
 	public function onFailed( $orderId, $state, $message = '' ): void {
-		do_action( 'infixs_correios_automatico_order_invoice_failed', (int) $orderId, (string) $message );
+		do_action( 'infixs_correios_automatico_order_invoice_failed', (int) $orderId, (string) $message ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- hook of Correios Automático.
 	}
 
 	/**
@@ -334,7 +334,7 @@ class CorreiosInvoiceBridge {
 			$order->save_meta_data();
 		}
 
-		$record = $this->service->find( $order );
+		$record = $this->nfeRecord( $order );
 
 		if ( $record && $order->get_meta( self::PREPOST_KEY_META, true ) === $key ) {
 			$this->service->flagAttention( $order, $record, InvoiceRecord::ATTENTION_PREPOST_USES_CANCELLED_INVOICE );
@@ -355,7 +355,7 @@ class CorreiosInvoiceBridge {
 		}
 
 		$order = $this->order( $orderId, null );
-		$record = $order ? $this->service->find( $order ) : null;
+		$record = $order ? $this->nfeRecord( $order ) : null;
 
 		if ( ! $record ) {
 			return;
@@ -422,6 +422,16 @@ class CorreiosInvoiceBridge {
 		$key = is_array( $invoice ) ? InvoiceRecord::accessKey( $invoice['invoice_key'] ?? '' ) : '';
 
 		return $key === '' || ( $record !== null && $key === $record->key() );
+	}
+
+	/**
+	 * The invoice record of the order when it is an NF-e. A service invoice (NFS-e) never goes to Correios: no key in
+	 * the carrier metas, no DANFE, no state in its panel, no wait.
+	 */
+	private function nfeRecord( \WC_Order $order ): ?InvoiceRecord {
+		$record = $this->service->find( $order );
+
+		return $record && $record->documentType()->isNfe() ? $record : null;
 	}
 
 	private function panelLabel( InvoiceRecord $record ): string {

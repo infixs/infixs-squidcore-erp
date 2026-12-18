@@ -85,7 +85,7 @@ class CorreiosTrackingCodes {
 			];
 		}
 
-		return apply_filters( self::REST_FILTER, $codes );
+		return apply_filters( self::REST_FILTER, $codes ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- hook of Correios Automático, see REST_FILTER.
 	}
 
 	/**

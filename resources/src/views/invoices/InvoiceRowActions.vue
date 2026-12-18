@@ -17,7 +17,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { emitLabel } = useInvoiceLabels();
+const { emitLabel, pdfLabel } = useInvoiceLabels();
 const invoiceStore = useInvoiceStore();
 const { emitInvoice, refreshInvoice } = useInvoiceActions();
 
@@ -51,7 +51,7 @@ function retry() {
           <DropdownMenuItem as-child>
             <a :href="row.downloads.danfe" target="_blank" rel="noopener noreferrer">
               <FileText />
-              {{ t("invoices.actions.danfe", "DANFE") }}
+              {{ pdfLabel(row.documentType) }}
             </a>
           </DropdownMenuItem>
           <DropdownMenuItem as-child>

@@ -2,6 +2,8 @@
 
 namespace Infixs\SquidCore\Support;
 
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\DocumentType;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -15,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 class ApiErrorMessage {
 
 	/**
-	 * A 403 of an invoice request: the token was generated before the invoice (NF-e) scopes.
+	 * A 403 of an invoice request: the token was generated before the invoice scopes.
 	 */
 	public const FORBIDDEN_TOKEN_SCOPE = 'token_scope';
 
@@ -65,14 +67,15 @@ class ApiErrorMessage {
 	}
 
 	/**
-	 * Message for a failed invoice (NF-e) request: the token scope, the user permission, the plan and the invoice
-	 * error codes have their own texts. Messages the API writes for the store owner (blocking reasons, SEFAZ answers)
-	 * are kept.
+	 * Message for a failed invoice request (NF-e or NFS-e): the token scope, the user permission, the plan and the
+	 * invoice error codes have their own texts. Messages the API writes for the store owner (blocking reasons, answers
+	 * of the authority) are kept.
 	 *
-	 * @param bool|null $tokenHasInvoiceScopes Whether the saved token carries the invoice scopes, as the handshake
-	 *                                         told; null when unknown.
+	 * @param bool|null         $tokenHasInvoiceScopes Whether the saved token carries the invoice scopes, as the
+	 *                                                 handshake told; null when unknown.
+	 * @param DocumentType|null $document              Document of the request; null is the NF-e.
 	 */
-	public static function describeInvoice( \WP_Error $error, ?bool $tokenHasInvoiceScopes = null ): string {
+	public static function describeInvoice( \WP_Error $error, ?bool $tokenHasInvoiceScopes = null, ?DocumentType $document = null ): string {
 		$status = self::status( $error );
 		$code = self::code( $error );
 
@@ -82,11 +85,17 @@ class ApiErrorMessage {
 			return self::forbiddenMessage( $error, $forbidden );
 		}
 
+		$nfse = self::nfseMessage( $error, $code );
+
+		if ( $nfse !== null ) {
+			return $nfse;
+		}
+
 		switch ( $code ) {
 			case 'PLAN_LIMIT_REACHED':
 				return self::planLimitMessage( $error );
 			case 'MODULE_NOT_IN_PLAN':
-				return __( 'Your SquidCore plan does not include invoices (NF-e). Upgrade your plan to issue them.', 'infixs-squidcore-erp' );
+				return __( 'Your SquidCore plan does not include invoices. Upgrade your plan to issue them.', 'infixs-squidcore-erp' );
 			case 'ACCOUNT_SUSPENDED':
 				return __( 'Your SquidCore account is suspended. Check your subscription in SquidCore.', 'infixs-squidcore-erp' );
 			case 'ACCOUNT_RESTRICTED':
@@ -113,7 +122,7 @@ class ApiErrorMessage {
 					return __( 'The 24-hour cancellation window has ended. Issue a return invoice (NF-e de devolução) in SquidCore.', 'infixs-squidcore-erp' );
 				}
 
-				/* translators: %s: message returned by SEFAZ. */
+				/* translators: %s: message returned by the authority (SEFAZ for the NF-e, the national issuer for the NFS-e). */
 				return self::withSefazMessage( $error, __( 'The cancellation was rejected: %s', 'infixs-squidcore-erp' ), __( 'The cancellation was rejected by SEFAZ.', 'infixs-squidcore-erp' ) );
 			case 'NFE_BLOCKED':
 				return self::apiMessage( $error ) ?? __( 'The invoice cannot be issued yet. Fix the pending items and try again.', 'infixs-squidcore-erp' );
@@ -130,9 +139,12 @@ class ApiErrorMessage {
 			return self::apiMessage( $error ) ?? $error->get_error_message();
 		}
 
-		// A 404 without code comes from a SquidCore version without invoices for WooCommerce orders.
+		// A 404 without code comes from a SquidCore version without invoices (or without the NFS-e) for WooCommerce
+		// orders.
 		if ( $status === 404 && $code === '' ) {
-			return __( 'SquidCore did not find the invoice service for WooCommerce orders. Try again later or contact support.', 'infixs-squidcore-erp' );
+			return $document !== null && $document->isNfse()
+				? __( 'The NFS-e is not available on your SquidCore account.', 'infixs-squidcore-erp' )
+				: __( 'SquidCore did not find the invoice service for WooCommerce orders. Try again later or contact support.', 'infixs-squidcore-erp' );
 		}
 
 		if ( $status >= 500 ) {
@@ -146,9 +158,11 @@ class ApiErrorMessage {
 	 * The failed invoice request as an error for the store owner, ready for the plugin's own REST API. Statuses that
 	 * WordPress would read as a problem with the logged-in user (401, 403) never pass through: transient failures
 	 * become 502 and the rest 422.
+	 *
+	 * @param DocumentType|null $document Document of the request; null is the NF-e.
 	 */
-	public static function invoiceError( \WP_Error $error, ?bool $tokenHasInvoiceScopes = null ): \WP_Error {
-		return new \WP_Error( 'squidcore_invoice_error', self::describeInvoice( $error, $tokenHasInvoiceScopes ), [
+	public static function invoiceError( \WP_Error $error, ?bool $tokenHasInvoiceScopes = null, ?DocumentType $document = null ): \WP_Error {
+		return new \WP_Error( 'squidcore_invoice_error', self::describeInvoice( $error, $tokenHasInvoiceScopes, $document ), [
 			'status' => self::isTransient( $error ) ? 502 : 422,
 			'upstreamStatus' => self::status( $error ),
 			'upstreamCode' => self::code( $error ),
@@ -257,12 +271,12 @@ class ApiErrorMessage {
 		switch ( $reason ) {
 			case self::FORBIDDEN_TOKEN_SCOPE:
 				return $oauth
-					? __( 'The SquidCore connection does not have permission to issue invoices (NF-e). Connect with SquidCore again and approve the NF-e permissions.', 'infixs-squidcore-erp' )
-					: __( 'The access token does not have permission to issue invoices (NF-e). Generate a new token in SquidCore and save it in the plugin settings.', 'infixs-squidcore-erp' );
+					? __( 'The SquidCore connection does not have permission to issue invoices. Connect with SquidCore again and approve the invoice permissions.', 'infixs-squidcore-erp' )
+					: __( 'The access token does not have permission to issue invoices. Generate a new token in SquidCore and save it in the plugin settings.', 'infixs-squidcore-erp' );
 			case self::FORBIDDEN_UNKNOWN:
 				return $oauth
-					? __( 'SquidCore refused the request: the connection lacks the NF-e permissions, or the user who authorized it cannot reach every invoice of the organization. Connect with SquidCore again with a user who has access to the invoices (NF-e) of the organization and approve every permission.', 'infixs-squidcore-erp' )
-					: __( 'SquidCore refused the request: the access token was generated before NF-e support, or the user who generated it cannot reach every invoice of the organization. Generate a new token with a user who has access to the invoices (NF-e) of the organization and save it in the plugin settings.', 'infixs-squidcore-erp' );
+					? __( 'SquidCore refused the request: the connection lacks the invoice permissions, or the user who authorized it cannot reach every invoice of the organization. Connect with SquidCore again with a user who has access to the invoices of the organization and approve every permission.', 'infixs-squidcore-erp' )
+					: __( 'SquidCore refused the request: the access token was generated before the invoice permissions, or the user who generated it cannot reach every invoice of the organization. Generate a new token with a user who has access to the invoices of the organization and save it in the plugin settings.', 'infixs-squidcore-erp' );
 		}
 
 		return self::userPermissionMessage( self::missingPermissions( $error ), $oauth );
@@ -284,14 +298,14 @@ class ApiErrorMessage {
 
 		if ( in_array( 'tax_invoice.write', $missing, true ) ) {
 			return $oauth
-				? __( 'The user who authorized the connection is not allowed to issue invoices (NF-e) in SquidCore. Connect with SquidCore again with a user who has that permission.', 'infixs-squidcore-erp' )
-				: __( 'The user who generated the token is not allowed to issue invoices (NF-e) in SquidCore. Generate the token with a user who has that permission.', 'infixs-squidcore-erp' );
+				? __( 'The user who authorized the connection is not allowed to issue invoices in SquidCore. Connect with SquidCore again with a user who has that permission.', 'infixs-squidcore-erp' )
+				: __( 'The user who generated the token is not allowed to issue invoices in SquidCore. Generate the token with a user who has that permission.', 'infixs-squidcore-erp' );
 		}
 
 		if ( $missing === [] || array_diff( $missing, self::INVOICE_PERMISSIONS ) === [] ) {
 			return $oauth
-				? __( 'The user who authorized the connection is not allowed to see or cancel every invoice of the organization. Connect with SquidCore again with a user who has access to the invoices (NF-e) of the organization.', 'infixs-squidcore-erp' )
-				: __( 'The user who generated the token is not allowed to see or cancel every invoice of the organization. Generate the token with a user who has access to the invoices (NF-e) of the organization.', 'infixs-squidcore-erp' );
+				? __( 'The user who authorized the connection is not allowed to see or cancel every invoice of the organization. Connect with SquidCore again with a user who has access to the invoices of the organization.', 'infixs-squidcore-erp' )
+				: __( 'The user who generated the token is not allowed to see or cancel every invoice of the organization. Generate the token with a user who has access to the invoices of the organization.', 'infixs-squidcore-erp' );
 		}
 
 		$keys = implode( ', ', array_map( 'sanitize_text_field', $missing ) );
@@ -303,6 +317,63 @@ class ApiErrorMessage {
 
 		/* translators: %s: permission keys of SquidCore, e.g. "customers.write". */
 		return sprintf( __( 'The user who generated the token does not have the SquidCore permission this action needs (%s). Generate the token with a user who has it.', 'infixs-squidcore-erp' ), $keys );
+	}
+
+	/**
+	 * Message for the error codes of the NFS-e (NFSE_*), null for any other code. The texts SquidCore writes for the
+	 * store owner (pending items, the rejection of the authority) are kept.
+	 */
+	private static function nfseMessage( \WP_Error $error, string $code ): ?string {
+		$body = self::body( $error );
+
+		switch ( $code ) {
+			case 'NFSE_NOT_AVAILABLE':
+				if ( ( $body['reason'] ?? '' ) === 'environment' ) {
+					return __( 'The NFS-e is unavailable at the moment. Try again later.', 'infixs-squidcore-erp' );
+				}
+
+				return __( 'The NFS-e is not enabled for your SquidCore account. Talk to the SquidCore support to enable it.', 'infixs-squidcore-erp' );
+			case 'NFSE_NOT_ACTIVATED':
+				return __( 'The NFS-e is not activated in SquidCore. Activate it in SquidCore, in the NFS-e settings, and try again.', 'infixs-squidcore-erp' );
+			case 'NFSE_ENVIRONMENT_NOT_ALLOWED':
+				return __( 'The NFS-e cannot be issued in production yet. Keep issuing in homologation or contact support.', 'infixs-squidcore-erp' );
+			case 'NFSE_BLOCKED':
+				return self::apiMessage( $error ) ?? __( 'The NFS-e cannot be issued yet. Fix the pending items and try again.', 'infixs-squidcore-erp' );
+			case 'NFSE_EMISSION_REJECTED':
+				/* translators: %s: message returned by the national issuer. */
+				return self::withAuthorityMessage( $error, __( 'The NFS-e was rejected: %s', 'infixs-squidcore-erp' ), __( 'The NFS-e was rejected by the national issuer.', 'infixs-squidcore-erp' ) );
+			case 'NFSE_EMISSION_RETRY_LATER':
+			case 'NFSE_PROVIDER_UNAVAILABLE':
+				return __( 'The invoice service is temporarily unavailable. Try again in a few minutes.', 'infixs-squidcore-erp' );
+			case 'NFSE_NOT_FOUND':
+				return __( 'SquidCore has no NFS-e for this order.', 'infixs-squidcore-erp' );
+			case 'NFSE_NOT_AUTHORIZED':
+				return __( 'The NFS-e is not authorized.', 'infixs-squidcore-erp' );
+			case 'NFSE_FILE_NOT_AVAILABLE':
+				return ( $body['reason'] ?? '' ) === 'status'
+					? __( 'This file exists only for an authorized NFS-e (or, for the cancellation XML, a cancelled one).', 'infixs-squidcore-erp' )
+					: __( 'The invoice file is not available in SquidCore yet. Try again in a few minutes.', 'infixs-squidcore-erp' );
+			case 'NFSE_NOT_CANCELLABLE':
+				return ( $body['reason'] ?? '' ) === 'window_expired'
+					? __( 'The cancellation window of the municipality for this NFS-e has ended. Outside it, the correction is made with the city hall.', 'infixs-squidcore-erp' )
+					: __( 'Only an authorized NFS-e can be cancelled.', 'infixs-squidcore-erp' );
+			case 'NFSE_CANCEL_REJECTED':
+				if ( ! empty( $body['cancelWindowExpired'] ) ) {
+					return __( 'The cancellation window of the municipality for this NFS-e has ended. Outside it, the correction is made with the city hall.', 'infixs-squidcore-erp' );
+				}
+
+				/* translators: %s: message returned by the authority (SEFAZ for the NF-e, the national issuer for the NFS-e). */
+				return self::withAuthorityMessage( $error, __( 'The cancellation was rejected: %s', 'infixs-squidcore-erp' ), __( 'The cancellation was rejected by the national issuer.', 'infixs-squidcore-erp' ) );
+			case 'NFSE_INVALID_JUSTIFICATION':
+				/* translators: 1: minimum length, 2: maximum length. */
+				return sprintf( __( 'The cancellation reason must have between %1$d and %2$d characters, without emoji.', 'infixs-squidcore-erp' ), 15, 255 );
+			case 'NFSE_ORDER_ALREADY_INVOICED':
+				return __( 'This order already has an active invoice in SquidCore. Cancel it before issuing another one.', 'infixs-squidcore-erp' );
+			case 'NFSE_INVALID_REQUEST':
+				return self::apiMessage( $error ) ?? __( 'SquidCore refused the data of the NFS-e. Check the order and try again.', 'infixs-squidcore-erp' );
+		}
+
+		return null;
 	}
 
 	/**
@@ -336,6 +407,18 @@ class ApiErrorMessage {
 		}
 
 		return is_string( $message ) && trim( $message ) !== '' ? sanitize_text_field( $message ) : null;
+	}
+
+	/**
+	 * The answer of the national issuer to an NFS-e request: the message of the rejected invoice, otherwise the text
+	 * SquidCore wrote.
+	 */
+	private static function withAuthorityMessage( \WP_Error $error, string $format, string $fallback ): string {
+		$body = self::body( $error );
+		$authority = $body['invoice']['authorityMessage'] ?? null;
+		$authority = is_string( $authority ) && trim( $authority ) !== '' ? sanitize_text_field( $authority ) : self::apiMessage( $error );
+
+		return $authority !== null ? sprintf( $format, $authority ) : $fallback;
 	}
 
 	private static function withSefazMessage( \WP_Error $error, string $format, string $fallback ): string {

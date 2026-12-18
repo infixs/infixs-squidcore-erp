@@ -1,8 +1,8 @@
 # SquidCore - ERP & CRM Platform (WordPress plugin)
 
 This plugin connects WooCommerce to [SquidCore](https://squidcore.com), the ERP & CRM platform by
-[Infixs Technology](https://infixs.com). It syncs products and orders, and it issues Brazilian NF-e invoices automatically
-after payment.
+[Infixs Technology](https://infixs.com). It syncs products and orders, and it issues Brazilian invoices automatically after
+payment: NF-e for products and NFS-e for services.
 
 - The release notes and the full description are in [`readme.txt`](readme.txt).
 - WordPress.org slug: `infixs-squidcore-erp`.

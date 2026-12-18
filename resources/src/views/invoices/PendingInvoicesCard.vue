@@ -35,7 +35,7 @@ function ignore(item: OrderInvoice) {
 
 /**
  * "Order of 11/11/2026 · Failed on 14/11/2026 21:30", in the format of the panel locale; blank when neither is known.
- * An authorized invoice tells when SEFAZ authorized it, as the order box does, not when the plugin learned of it.
+ * An authorized invoice tells when the authority authorized it, as the order box does, not when the plugin learned of it.
  */
 function datesOf(item: OrderInvoice): string {
   const parts: string[] = [];
@@ -109,7 +109,11 @@ function reload() {
               {{ t("invoices.order_number", "Order #{number}", { number: item.orderNumber }) }}
             </a>
             <span v-if="item.customerName" class="isce:text-muted-foreground">{{ item.customerName }}</span>
-            <InvoiceStatusBadge :state="item.state" :homologation="item.invoice?.environment === 'homologation'" />
+            <InvoiceStatusBadge
+              :state="item.state"
+              :homologation="item.invoice?.environment === 'homologation'"
+              :document="invoiceStore.handlesNfse ? item.documentType : undefined"
+            />
           </div>
 
           <p v-if="datesByOrder.get(item.orderId)" class="isce:text-xs isce:text-muted-foreground isce:tabular-nums" data-pending-dates>

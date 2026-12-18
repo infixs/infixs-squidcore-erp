@@ -5,7 +5,8 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Texts of the invoice states and attention reasons, shared by notes, screens and the REST API.
+ * Texts of the invoice states and attention reasons, and the ones that change between the NF-e and the NFS-e (the
+ * authority, the PDF, the cancellation window), shared by notes, screens, emails and the REST API.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -76,6 +77,88 @@ class InvoiceLabels {
 	}
 
 	/**
+	 * The number of the invoice as the customer reads it: "NF-e number 123, series 1", or "NFS-e number 41" (the
+	 * series of an NFS-e belongs to its DPS, not to the invoice).
+	 */
+	public static function number( DocumentType $document, string $number, string $series ): string {
+		if ( $document->isNfse() ) {
+			/* translators: %s: invoice number. */
+			return sprintf( __( 'NFS-e number %s', 'infixs-squidcore-erp' ), $number );
+		}
+
+		/* translators: 1: invoice number, 2: invoice series. */
+		return sprintf( __( 'NF-e number %1$s, series %2$s', 'infixs-squidcore-erp' ), $number, $series );
+	}
+
+	/**
+	 * Name of the PDF of the invoice: the DANFE of the NF-e, the DANFSe of the NFS-e.
+	 */
+	public static function pdf( DocumentType $document ): string {
+		return $document->isNfse()
+			? __( 'Invoice PDF (DANFSe)', 'infixs-squidcore-erp' )
+			: __( 'DANFE (PDF)', 'infixs-squidcore-erp' );
+	}
+
+	/**
+	 * Link to download the PDF of the invoice, in the customer emails.
+	 */
+	public static function pdfDownload( DocumentType $document ): string {
+		return $document->isNfse()
+			? __( 'Download the invoice PDF (DANFSe)', 'infixs-squidcore-erp' )
+			: __( 'Download the DANFE (PDF)', 'infixs-squidcore-erp' );
+	}
+
+	/**
+	 * What the order box tells while the authority processes the invoice: SEFAZ for the NF-e, the national issuer for
+	 * the NFS-e.
+	 *
+	 * @param bool $stalled The status checks ran out and the invoice is still being processed.
+	 */
+	public static function processing( DocumentType $document, bool $stalled ): string {
+		if ( $document->isNfse() ) {
+			return $stalled
+				? __( 'The national issuer is taking longer than usual. Click "Refresh" to check again.', 'infixs-squidcore-erp' )
+				: __( 'Waiting for the national issuer to authorize the NFS-e.', 'infixs-squidcore-erp' );
+		}
+
+		return $stalled
+			? __( 'SEFAZ is taking longer than usual. Click "Refresh" to check again.', 'infixs-squidcore-erp' )
+			: __( 'Waiting for SEFAZ to authorize the invoice.', 'infixs-squidcore-erp' );
+	}
+
+	/**
+	 * Label of the cancellation reason, which goes to the authority.
+	 */
+	public static function cancellationReason( DocumentType $document ): string {
+		return $document->isNfse()
+			? __( 'Reason for the cancellation (sent to the national issuer)', 'infixs-squidcore-erp' )
+			: __( 'Reason for the cancellation (sent to SEFAZ)', 'infixs-squidcore-erp' );
+	}
+
+	/**
+	 * Until when an authorized invoice can be cancelled, or what to do once it can no longer be. The NF-e has 24
+	 * hours and then a return invoice; the NFS-e has the window of the municipality and no return invoice.
+	 *
+	 * @param bool   $canCancel Whether the invoice can still be cancelled.
+	 * @param string $deadline  Last moment to cancel it, formatted; blank when unknown (the NFS-e of a municipality
+	 *                          SquidCore has no window for).
+	 */
+	public static function cancelWindow( DocumentType $document, bool $canCancel, string $deadline ): string {
+		if ( $canCancel && $deadline !== '' ) {
+			/* translators: %s: date and time. */
+			return sprintf( __( 'Can be cancelled until %s.', 'infixs-squidcore-erp' ), $deadline );
+		}
+
+		if ( $document->isNfse() ) {
+			return $canCancel
+				? __( 'Can be cancelled within the cancellation window of the municipality.', 'infixs-squidcore-erp' )
+				: __( 'The cancellation window of the municipality for this NFS-e has ended. Outside it, the correction is made with the city hall.', 'infixs-squidcore-erp' );
+		}
+
+		return __( 'The cancellation window has ended. To undo it, issue a return invoice (NF-e de devolução) in SquidCore.', 'infixs-squidcore-erp' );
+	}
+
+	/**
 	 * Why the order goes without an invoice when the store owner chose "Ignore": the order note and the message of the
 	 * record.
 	 *
@@ -93,8 +176,14 @@ class InvoiceLabels {
 
 	/**
 	 * What the store owner has to do about an authorized invoice.
+	 *
+	 * @param DocumentType|null $document Document of the invoice; null is the NF-e.
 	 */
-	public static function attention( string $reason ): string {
+	public static function attention( string $reason, ?DocumentType $document = null ): string {
+		if ( $document !== null && $document->isNfse() ) {
+			return self::nfseAttention( $reason );
+		}
+
 		switch ( $reason ) {
 			case InvoiceRecord::ATTENTION_ORDER_CANCELLED:
 				return __( 'The order was cancelled but its invoice is authorized. Cancel the invoice (up to 24 hours after the authorization) or issue a return invoice (NF-e de devolução) in SquidCore.', 'infixs-squidcore-erp' );
@@ -104,6 +193,35 @@ class InvoiceLabels {
 				return __( 'The order was partially refunded. Issue a partial return invoice (NF-e de devolução) in SquidCore.', 'infixs-squidcore-erp' );
 			case InvoiceRecord::ATTENTION_PREPOST_USES_CANCELLED_INVOICE:
 				return __( 'The Correios pre-posting of this order was created with the invoice that was cancelled. Cancel the pre-posting in Correios Automático and create it again with the new invoice.', 'infixs-squidcore-erp' );
+		}
+
+		return '';
+	}
+
+	/**
+	 * What the store owner has to do about the invoice of an order, for every reason it has (the order cancelled and
+	 * two valid NFS-e, say); blank when none.
+	 */
+	public static function attentionOf( InvoiceRecord $record ): string {
+		return implode( ' ', array_map( function ( $reason ) use ( $record ) {
+			return self::attention( $reason, $record->documentType() );
+		}, $record->attentions() ) );
+	}
+
+	/**
+	 * What the store owner has to do about an authorized NFS-e. There is no return invoice for a service: the NFS-e
+	 * is cancelled within the window of the municipality.
+	 */
+	private static function nfseAttention( string $reason ): string {
+		switch ( $reason ) {
+			case InvoiceRecord::ATTENTION_ORDER_CANCELLED:
+				return __( 'The order was cancelled but its service invoice (NFS-e) is authorized. Cancel the NFS-e within the cancellation window of the municipality.', 'infixs-squidcore-erp' );
+			case InvoiceRecord::ATTENTION_ORDER_REFUNDED:
+				return __( 'The order was refunded but its service invoice (NFS-e) is authorized. Cancel the NFS-e within the cancellation window of the municipality.', 'infixs-squidcore-erp' );
+			case InvoiceRecord::ATTENTION_PARTIAL_REFUND:
+				return __( 'The order was partially refunded and its service invoice (NFS-e) keeps the full amount. If it must change, cancel the NFS-e and issue it again.', 'infixs-squidcore-erp' );
+			case InvoiceRecord::ATTENTION_LATE_AUTHORIZATION:
+				return __( 'This order has two valid service invoices (NFS-e): the national issuer authorized one of them after the other. Cancel one of them in SquidCore.', 'infixs-squidcore-erp' );
 		}
 
 		return '';

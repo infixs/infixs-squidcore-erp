@@ -67,6 +67,20 @@ class SquidCoreUrls {
 	}
 
 	/**
+	 * NFS-e settings of the panel (SquidCore > Settings > NFS-e), where the company activates and configures the NFS-e.
+	 */
+	public function nfseSettingsUrl(): string {
+		return $this->appUrl . '/settings/nfse';
+	}
+
+	/**
+	 * Company settings of the panel (SquidCore > Settings > Company), with the data of the issuer and its certificate.
+	 */
+	public function companySettingsUrl(): string {
+		return $this->appUrl . '/settings/company';
+	}
+
+	/**
 	 * "Plano e cobrança" of the panel with the plans open to compare (`?plans=1`, the "Ver planos" of the panel).
 	 */
 	public function plansUrl(): string {

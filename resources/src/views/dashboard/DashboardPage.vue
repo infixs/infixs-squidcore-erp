@@ -13,6 +13,7 @@ import { useInvoiceLabels } from "@/composables/useInvoiceLabels";
 import { useI18n } from "@/composables/useI18n";
 import { useOAuthConnect } from "@/composables/useOAuthConnect";
 import { usePlanLimit } from "@/composables/usePlanLimit";
+import { documentTypeOf } from "@/lib/invoices";
 import { formatDateTime, formatRelativeTime, hostOf } from "@/lib/utils";
 import { toRoute } from "@/routes/helpers";
 import { useActivityStore } from "@/stores/useActivityStore";
@@ -43,7 +44,7 @@ const { connection, oauthAvailable, sync, invoices, connectionState, isTesting, 
 const { last30Days } = storeToRefs(activityStore);
 const { testSavedConnection } = useConnectionActions();
 const { isStarting, startOAuth } = useOAuthConnect();
-const { delayLabel } = useInvoiceLabels();
+const { delayLabel, documentLabel } = useInvoiceLabels();
 const { usage, usagePlansUrl } = usePlanLimit();
 
 const connectionRoute = toRoute("settings-connection");
@@ -52,8 +53,11 @@ const syncRoute = toRoute("sync");
 const invoicesRoute = toRoute("invoices");
 
 const invoicesWaiting = computed(() => invoices.value?.waiting ?? 0);
-/** Counted in the background: the card waits for a first count (or one on the way). */
-const showCoverage = computed(() => !!ncmCoverage.value && (ncmCoverage.value.total > 0 || ncmCoverage.value.computing));
+const invoiceDocument = computed(() => documentTypeOf(invoices.value?.documentType));
+/** Counted in the background: the card waits for a first count (or one on the way). The NFS-e has no NCM. */
+const showCoverage = computed(
+  () => invoiceDocument.value === "nfe" && !!ncmCoverage.value && (ncmCoverage.value.total > 0 || ncmCoverage.value.computing),
+);
 /** The card offers the import only while the notice on top of the page does not (dismissed or snoozed). */
 const canImportFromCard = computed(
   () => !!fiscalImport.value?.suggest && !fiscalImport.value.notices.some((notice) => notice.id === "webmania-import-ncm"),
@@ -304,6 +308,10 @@ onMounted(() => {
         </SummaryCard>
 
         <SummaryCard :title="t('dashboard.invoices.title', 'Invoices')" :icon="FileText">
+          <div class="isce:flex isce:items-center isce:justify-between isce:gap-3" data-invoices-document>
+            <span>{{ t("dashboard.invoices.document", "Invoice type") }}</span>
+            <span class="isce:font-semibold">{{ documentLabel(invoiceDocument) }}</span>
+          </div>
           <div class="isce:flex isce:items-center isce:justify-between isce:gap-3">
             <span>{{ t("dashboard.invoices.automatic", "Automatic emission") }}</span>
             <EnabledBadge :enabled="invoices.enabled" />

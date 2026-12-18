@@ -7,6 +7,7 @@ use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Admin\InvoiceAttentionNot
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeBackfill;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotJobs;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Danfe\DanfeSnapshotRepository;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\Front\Emails\ServiceInvoiceMailer;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceJobs;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\InvoiceUsage;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\PlanLimit\PlanLimitRetry;
@@ -78,8 +79,8 @@ class UninstallService {
 
 	/**
 	 * Options of the NCM copy, the NCM count, the fiscal import (state, lists, pending push, lock, activation mark), the
-	 * AI filling of the NCM (run, lists, lock), the DANFE backfill and the re-emission of the invoices the plan limit
-	 * refused.
+	 * AI filling of the NCM (run, lists, lock), the DANFE backfill, the re-emission of the invoices the plan limit
+	 * refused and the WooCommerce settings of the email of the NFS-e.
 	 */
 	private const FEATURE_OPTIONS = [
 		CorreiosNcmCopy::OPTION,
@@ -95,6 +96,7 @@ class UninstallService {
 		NcmAiFillRepository::LOCK,
 		DanfeBackfill::OPTION,
 		PlanLimitRetry::OPTION,
+		ServiceInvoiceMailer::EMAIL_SETTINGS_OPTION,
 	];
 
 	/**

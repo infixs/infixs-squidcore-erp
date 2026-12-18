@@ -5,10 +5,14 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Summary of the invoice (NF-e) of an order, as the store keeps it.
+ * Summary of the invoice of an order (NF-e or NFS-e, see documentType()), as the store keeps it.
  *
  * SquidCore owns the invoice; this record holds the local state of the emission and the last answer of SquidCore,
  * so screens and emails never call the API.
+ *
+ * The document is the one the store chose (InvoiceSettings::documentType()) while no invoice of SquidCore holds the
+ * order, and stays the one of that invoice while it does (processing or authorized). Records saved before the NFS-e
+ * existed are NF-e.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -32,6 +36,18 @@ class InvoiceRecord {
 	public const ATTENTION_PREPOST_USES_CANCELLED_INVOICE = 'prepost_uses_cancelled_invoice';
 
 	/**
+	 * Two NFS-e of the order are valid at the authority: one of them was authorized after another one took its place
+	 * (SquidCore marks it LATE_AUTHORIZATION). One has to be cancelled. Kept apart from the attention of the order
+	 * (hasTwoValidInvoices()), so neither hides the other.
+	 */
+	public const ATTENTION_LATE_AUTHORIZATION = 'late_authorization';
+
+	/**
+	 * Attention SquidCore gives an NFS-e authorized after another invoice of the same order.
+	 */
+	public const REMOTE_LATE_AUTHORIZATION = 'LATE_AUTHORIZATION';
+
+	/**
 	 * Why a failed emission failed, when the store owner can do something about it for every order at once: the
 	 * invoice limit of the SquidCore plan was reached (402 PLAN_LIMIT_REACHED).
 	 */
@@ -44,7 +60,8 @@ class InvoiceRecord {
 	public const FAILURE_ACCOUNT = 'account';
 
 	/**
-	 * Hours after the authorization in which SEFAZ accepts the cancellation.
+	 * Hours after the authorization in which SEFAZ accepts the cancellation of an NF-e. The window of an NFS-e is the
+	 * one of the municipality, given by SquidCore.
 	 */
 	public const CANCEL_WINDOW_HOURS = 24;
 
@@ -66,8 +83,10 @@ class InvoiceRecord {
 	];
 
 	private const DEFAULTS = [
+		'documentType' => DocumentType::NFE,
 		'state' => '',
 		'attention' => '',
+		'twoValidInvoices' => false,
 		'pendingAttention' => '',
 		'id' => '',
 		'status' => '',
@@ -82,6 +101,13 @@ class InvoiceRecord {
 		'cancellableUntil' => '',
 		'sefazStatus' => '',
 		'sefazMessage' => '',
+		'verificationCode' => '',
+		'competenceDate' => '',
+		'dpsNumber' => '',
+		'remoteAttention' => '',
+		'authorityHint' => '',
+		'fixTarget' => '',
+		'warnings' => [],
 		'message' => '',
 		'reasons' => [],
 		'aiNcmAvailable' => false,
@@ -105,6 +131,12 @@ class InvoiceRecord {
 
 	public function __construct( array $data = [] ) {
 		$this->data = array_merge( self::DEFAULTS, array_intersect_key( $data, self::DEFAULTS ) );
+
+		// The attention meta holds the late authorization when it is the only attention of the order (attention()).
+		if ( $this->data['attention'] === self::ATTENTION_LATE_AUTHORIZATION ) {
+			$this->data['attention'] = '';
+			$this->data['twoValidInvoices'] = true;
+		}
 	}
 
 	public function toArray(): array {
@@ -112,13 +144,57 @@ class InvoiceRecord {
 	}
 
 	/**
-	 * The 44 digits of an NF-e access key. Focus NFe sends it with the "NFe" prefix of the XML Id attribute
-	 * ("NFe4126..."); Correios, the order notes and the screens take the digits alone.
+	 * The 44 digits of an NF-e access key. It may come with the "NFe" prefix of the XML Id attribute ("NFe4126...");
+	 * Correios, the order notes and the screens take the digits alone. See DocumentType::accessKey() for the NFS-e.
 	 *
 	 * @param mixed $value Access key as received.
 	 */
 	public static function accessKey( $value ): string {
-		return is_scalar( $value ) ? (string) preg_replace( '/\D+/', '', (string) $value ) : '';
+		return DocumentType::nfe()->accessKey( $value );
+	}
+
+	/**
+	 * Document of the invoice: the one SquidCore issued, or the one the emission was started for.
+	 */
+	public function documentType(): DocumentType {
+		return DocumentType::from( $this->data['documentType'] );
+	}
+
+	/**
+	 * The document of the invoice of the order: the one of the invoice holding the order (holdsDocumentType()),
+	 * otherwise the one the store chose, which the next emission is for.
+	 *
+	 * @param DocumentType $configured Document the store issues now (InvoiceSettings::documentType()).
+	 */
+	public function documentTypeFor( DocumentType $configured ): DocumentType {
+		return $this->holdsDocumentType() ? $this->documentType() : $configured;
+	}
+
+	/**
+	 * Takes the document the store chose, unless an invoice of SquidCore holds the order.
+	 *
+	 * @param DocumentType $configured Document the store issues now (InvoiceSettings::documentType()).
+	 */
+	public function adoptDocumentType( DocumentType $configured ): self {
+		return $this->setDocumentType( $this->documentTypeFor( $configured ) );
+	}
+
+	/**
+	 * The document of an invoice of SquidCore the record takes (one of another document already holding the order).
+	 */
+	public function setDocumentType( DocumentType $document ): self {
+		$this->data['documentType'] = $document->value();
+
+		return $this;
+	}
+
+	/**
+	 * Whether the document of the record stays, whatever the store issues now: an invoice of SquidCore holds the
+	 * order (being processed, or authorized, the one authorized late included) or an emission is on its way. A
+	 * rejected, denied or cancelled invoice holds nothing: the next one is of the document the store issues.
+	 */
+	public function holdsDocumentType(): bool {
+		return $this->is( self::EMITTING ) || ( $this->id() !== '' && $this->is( self::PROCESSING, self::AUTHORIZED ) );
 	}
 
 	public function state(): string {
@@ -136,6 +212,8 @@ class InvoiceRecord {
 	public function setState( string $state, string $message = '' ): self {
 		if ( $state !== $this->state() ) {
 			$this->data['stateChangedAt'] = time();
+			$this->data['authorityHint'] = '';
+			$this->data['fixTarget'] = '';
 		}
 
 		$this->data['state'] = $state;
@@ -156,42 +234,68 @@ class InvoiceRecord {
 	}
 
 	/**
-	 * Applies an invoice of the SquidCore API (InvoiceView) and moves to the matching state.
+	 * Applies an invoice of the SquidCore API and moves to the matching state.
 	 *
-	 * @param array $invoice InvoiceView: id, status, numero, serie, chaveNfe, valorTotal, dataEmissao, cancelledAt,
-	 *                       statusSefaz, mensagemSefaz, cancellableUntil, environment.
+	 * An NFS-e authorized after another invoice of the order took its place (attention LATE_AUTHORIZATION) keeps the
+	 * status it had in SquidCore, but it is valid at the authority: it counts as authorized.
+	 *
+	 * @param array $invoice InvoiceView of the NF-e (id, status, numero, serie, chaveNfe, valorTotal, dataEmissao,
+	 *                       cancelledAt, statusSefaz, mensagemSefaz, cancellableUntil, environment) or of the NFS-e
+	 *                       (the same keys, with accessKey, authorityCode and authorityMessage in place of chaveNfe,
+	 *                       statusSefaz and mensagemSefaz, plus documentType, dpsNumber, verificationCode,
+	 *                       competenceDate and attention). A rejection of the NFS-e may bring `hint` and `target`
+	 *                       (setFix()), which stay while the invoice and its state do.
 	 */
 	public function applyRemote( array $invoice ): self {
 		$status = strtoupper( (string) ( $invoice['status'] ?? '' ) );
 		$id = (string) ( $invoice['id'] ?? '' );
 
-		// A new invoice (after an error or a cancellation) starts its own authorization.
+		// A new invoice (after an error or a cancellation) starts its own authorization and its own rejection.
 		if ( $id !== '' && $id !== $this->id() ) {
 			$this->data['authorizedAt'] = '';
+			$this->data['authorityHint'] = '';
+			$this->data['fixTarget'] = '';
+		}
+
+		if ( DocumentType::isValid( $invoice['documentType'] ?? null ) ) {
+			$this->data['documentType'] = (string) $invoice['documentType'];
 		}
 
 		$this->data['id'] = $id !== '' ? $id : $this->id();
 		$this->data['status'] = $status;
-		$this->data['number'] = (string) ( $invoice['numero'] ?? '' );
-		$this->data['series'] = (string) ( $invoice['serie'] ?? '' );
-		$this->data['key'] = self::accessKey( $invoice['chaveNfe'] ?? '' );
-		$this->data['environment'] = (string) ( $invoice['environment'] ?? '' );
+		$this->data['number'] = $this->text( $invoice['numero'] ?? '' );
+		$this->data['series'] = $this->text( $invoice['serie'] ?? '' );
+		$this->data['key'] = $this->documentType()->accessKey( $invoice['accessKey'] ?? ( $invoice['chaveNfe'] ?? '' ) );
+		$this->data['environment'] = $this->text( $invoice['environment'] ?? '' );
 		$this->data['total'] = (int) ( $invoice['valorTotal'] ?? 0 );
-		$this->data['issuedAt'] = (string) ( $invoice['dataEmissao'] ?? '' );
-		$this->data['cancelledAt'] = (string) ( $invoice['cancelledAt'] ?? '' );
-		$this->data['cancellableUntil'] = (string) ( $invoice['cancellableUntil'] ?? '' );
-		$this->data['sefazStatus'] = (string) ( $invoice['statusSefaz'] ?? '' );
-		$this->data['sefazMessage'] = (string) ( $invoice['mensagemSefaz'] ?? '' );
+		$this->data['issuedAt'] = $this->text( $invoice['dataEmissao'] ?? '' );
+		$this->data['cancelledAt'] = $this->text( $invoice['cancelledAt'] ?? '' );
+		$this->data['cancellableUntil'] = $this->text( $invoice['cancellableUntil'] ?? '' );
+		$this->data['sefazStatus'] = $this->text( $invoice['authorityCode'] ?? ( $invoice['statusSefaz'] ?? '' ) );
+		$this->data['sefazMessage'] = $this->text( $invoice['authorityMessage'] ?? ( $invoice['mensagemSefaz'] ?? '' ) );
+		$this->data['verificationCode'] = $this->text( $invoice['verificationCode'] ?? '' );
+		$this->data['competenceDate'] = $this->text( $invoice['competenceDate'] ?? '' );
+		$this->data['dpsNumber'] = $this->text( $invoice['dpsNumber'] ?? '' );
+		$this->data['remoteAttention'] = $this->text( $invoice['attention'] ?? '' );
 
 		$state = self::REMOTE_STATES[ $status ] ?? self::PROCESSING;
+
+		if ( $state !== self::CANCELLED && $this->isLateAuthorization() ) {
+			$state = self::AUTHORIZED;
+		}
 
 		if ( $state === self::AUTHORIZED && $this->data['authorizedAt'] === '' ) {
 			$this->data['authorizedAt'] = $this->data['issuedAt'] !== '' ? $this->data['issuedAt'] : gmdate( 'c' );
 		}
 
 		$message = in_array( $state, [ self::ERROR, self::DENIED ], true ) ? $this->data['sefazMessage'] : '';
+		$this->setState( $state, $message );
 
-		return $this->setState( $state, $message );
+		if ( array_key_exists( 'hint', $invoice ) || array_key_exists( 'target', $invoice ) ) {
+			$this->setFix( $this->text( $invoice['target'] ?? '' ), $this->text( $invoice['hint'] ?? '' ) );
+		}
+
+		return $this;
 	}
 
 	public function setBlocked( string $message, array $reasons, bool $aiNcmAvailable ): self {
@@ -327,12 +431,49 @@ class InvoiceRecord {
 		return $this->isPlanLimitFailure() && is_array( $this->data['planLimit'] ) ? $this->data['planLimit'] : [];
 	}
 
+	/**
+	 * What the store owner has to do about the invoice, in one reason: the one of the order (cancelled, refunded,
+	 * pre-posting...), otherwise the two valid NFS-e of the order; blank when none. See attentions() for both.
+	 */
 	public function attention(): string {
-		return (string) $this->data['attention'];
+		if ( $this->data['attention'] !== '' ) {
+			return (string) $this->data['attention'];
+		}
+
+		return $this->hasTwoValidInvoices() ? self::ATTENTION_LATE_AUTHORIZATION : '';
 	}
 
+	/**
+	 * Every reason the store owner has to look at the invoice: the one of the order, then the two valid NFS-e.
+	 *
+	 * @return string[]
+	 */
+	public function attentions(): array {
+		return array_values( array_filter( [
+			(string) $this->data['attention'],
+			$this->hasTwoValidInvoices() ? self::ATTENTION_LATE_AUTHORIZATION : '',
+		] ) );
+	}
+
+	/**
+	 * The attention of the order (cancelled, refunded, partially refunded, a pre-posting with the cancelled invoice);
+	 * blank drops it. The two valid NFS-e have a flag of their own (setTwoValidInvoices()).
+	 */
 	public function setAttention( string $reason ): self {
 		$this->data['attention'] = $reason;
+
+		return $this->touch();
+	}
+
+	/**
+	 * Whether two NFS-e of the order are valid at the authority (one authorized late), so one has to be cancelled.
+	 */
+	public function hasTwoValidInvoices(): bool {
+		return (bool) $this->data['twoValidInvoices'];
+	}
+
+	public function setTwoValidInvoices( bool $twoValid ): self {
+		$this->data['twoValidInvoices'] = $twoValid;
 
 		return $this->touch();
 	}
@@ -364,7 +505,7 @@ class InvoiceRecord {
 
 	public function key(): string {
 		// Records saved before the key was normalized may still hold the "NFe" prefix.
-		return self::accessKey( $this->data['key'] );
+		return $this->documentType()->accessKey( $this->data['key'] );
 	}
 
 	public function environment(): string {
@@ -372,11 +513,113 @@ class InvoiceRecord {
 	}
 
 	/**
+	 * Amount of the invoice in cents, as SquidCore told it (the NFS-e: the amount left after the refunds); 0 when
+	 * unknown.
+	 */
+	public function total(): int {
+		return (int) $this->data['total'];
+	}
+
+	/**
+	 * Code of the last answer of the authority (SEFAZ status, or the official rule of an NFS-e rejection, e.g.
+	 * "E0207"), blank when none.
+	 */
+	public function authorityCode(): string {
+		return (string) $this->data['sefazStatus'];
+	}
+
+	/**
+	 * Message of the last answer of the authority, as SquidCore wrote it; blank when none.
+	 */
+	public function authorityMessage(): string {
+		return (string) $this->data['sefazMessage'];
+	}
+
+	/**
+	 * Verification code of an authorized NFS-e; blank for the NF-e.
+	 */
+	public function verificationCode(): string {
+		return (string) $this->data['verificationCode'];
+	}
+
+	/**
+	 * Date of competence of the NFS-e (YYYY-MM-DD); blank for the NF-e.
+	 */
+	public function competenceDate(): string {
+		return (string) $this->data['competenceDate'];
+	}
+
+	/**
+	 * How SquidCore says to fix the rejection of the NFS-e ("Confira o CPF ou CNPJ no cadastro do cliente..."); blank
+	 * when it told none.
+	 */
+	public function authorityHint(): string {
+		return (string) $this->data['authorityHint'];
+	}
+
+	/**
+	 * Where the store owner fixes what kept the NFS-e from going out (NfseFixAdvice::TARGET_*); blank when unknown.
+	 */
+	public function fixTarget(): string {
+		return (string) $this->data['fixTarget'];
+	}
+
+	/**
+	 * How and where to fix what kept the NFS-e from going out, as SquidCore told it; kept until the state changes.
+	 *
+	 * @param string $target Where it is fixed (NfseFixAdvice::TARGET_*).
+	 * @param string $hint   How, in the words of SquidCore.
+	 */
+	public function setFix( string $target, string $hint = '' ): self {
+		$this->data['fixTarget'] = sanitize_key( $target );
+		$this->data['authorityHint'] = sanitize_text_field( $hint );
+
+		return $this;
+	}
+
+	/**
+	 * Whether SquidCore told the NFS-e was authorized after another invoice of the order took its place, so the
+	 * order has two valid invoices.
+	 */
+	public function isLateAuthorization(): bool {
+		return $this->data['remoteAttention'] === self::REMOTE_LATE_AUTHORIZATION;
+	}
+
+	/**
+	 * What SquidCore warned about the last emission (the invoice went out anyway), as texts.
+	 *
+	 * @return string[]
+	 */
+	public function warnings(): array {
+		return array_values( array_filter( (array) $this->data['warnings'], 'is_string' ) );
+	}
+
+	/**
+	 * @param array $warnings Warnings of the emission: texts (NF-e) or {code, path, target, message} (NFS-e).
+	 */
+	public function setWarnings( array $warnings ): self {
+		$texts = [];
+
+		foreach ( $warnings as $warning ) {
+			$text = is_array( $warning ) ? ( $warning['message'] ?? '' ) : $warning;
+			$text = is_scalar( $text ) ? sanitize_text_field( (string) $text ) : '';
+
+			if ( $text !== '' ) {
+				$texts[] = $text;
+			}
+		}
+
+		$this->data['warnings'] = array_values( array_unique( $texts ) );
+
+		return $this;
+	}
+
+	/**
 	 * The rejection of SEFAZ the store owner can fix (e.g. a number another system already used), read from the last
-	 * answer of SquidCore. Null unless the invoice was rejected or denied with one of the known causes.
+	 * answer of SquidCore. Null unless the NF-e was rejected or denied with one of the known causes.
 	 */
 	public function rejection(): ?SefazRejection {
-		if ( ! $this->is( self::ERROR, self::DENIED ) ) {
+		if ( ! $this->is( self::ERROR, self::DENIED ) || ! $this->documentType()->isNfe() ) {
 			return null;
 		}
 
@@ -435,9 +678,11 @@ class InvoiceRecord {
 	}
 
 	/**
-	 * Last moment to cancel the invoice: the deadline given by SquidCore, otherwise 24 hours after the authorization.
+	 * Last moment to cancel the invoice: the deadline given by SquidCore, otherwise (NF-e) 24 hours after the
+	 * authorization. An NFS-e without a deadline has the window of a municipality SquidCore does not know: SquidCore
+	 * decides on the cancellation.
 	 *
-	 * @return int|null Unix time, null when the invoice is not authorized.
+	 * @return int|null Unix time, null when the invoice is not authorized or the deadline is unknown.
 	 */
 	public function cancelDeadline(): ?int {
 		if ( ! $this->is( self::AUTHORIZED ) ) {
@@ -450,15 +695,27 @@ class InvoiceRecord {
 			return $until;
 		}
 
+		if ( $this->documentType()->isNfse() ) {
+			return null;
+		}
+
 		$authorized = strtotime( $this->authorizedAt() );
 
 		return $authorized ? $authorized + self::CANCEL_WINDOW_HOURS * HOUR_IN_SECONDS : null;
 	}
 
 	public function canCancel( int $now ): bool {
+		if ( ! $this->is( self::AUTHORIZED ) ) {
+			return false;
+		}
+
 		$deadline = $this->cancelDeadline();
 
-		return $deadline !== null && $now < $deadline;
+		if ( $deadline === null ) {
+			return $this->documentType()->isNfse();
+		}
+
+		return $now < $deadline;
 	}
 
 	/**
@@ -500,6 +757,13 @@ class InvoiceRecord {
 		$this->data['updatedAt'] = time();
 
 		return $this;
+	}
+
+	/**
+	 * @param mixed $value Field of the answer of SquidCore.
+	 */
+	private function text( $value ): string {
+		return is_scalar( $value ) ? (string) $value : '';
 	}
 
 	/**

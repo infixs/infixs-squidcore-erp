@@ -31,24 +31,43 @@ class InvoicePresenter {
 	protected $usage;
 
 	/**
-	 * @param InvoiceUsage $usage The use of the month: an order the plan limit refused is told to try again once the
-	 *                            plan has invoices for it.
+	 * @var InvoiceSettings
 	 */
-	public function __construct( InvoiceRepository $repository, SefazRejectionAdvice $advice, InvoiceUsage $usage ) {
+	protected $settings;
+
+	/**
+	 * @var NfseFixAdvice
+	 */
+	protected $nfseFix;
+
+	/**
+	 * @param InvoiceUsage    $usage    The use of the month: an order the plan limit refused is told to try again once
+	 *                                  the plan has invoices for it.
+	 * @param InvoiceSettings $settings The document the store issues, for an order without invoice in SquidCore.
+	 * @param NfseFixAdvice   $nfseFix  Where the NFS-e is fixed: the advice of its rejection and the link of each
+	 *                                  pending item.
+	 */
+	public function __construct( InvoiceRepository $repository, SefazRejectionAdvice $advice, InvoiceUsage $usage, InvoiceSettings $settings, NfseFixAdvice $nfseFix ) {
 		$this->repository = $repository;
 		$this->advice = $advice;
 		$this->usage = $usage;
+		$this->settings = $settings;
+		$this->nfseFix = $nfseFix;
 	}
 
 	/**
 	 * `orderCreatedAt` and `stateChangedAt` (when the invoice moved to its state) tell how old an invoice waiting for
 	 * the store owner is. `planLimit` is set only for an emission the plan limit refused: `hasRoom` once the plan has
 	 * invoices for it, when the message kept ("Upgrade your plan...") gives way to one that tells to try again.
+	 * `documentType` (nfe or nfse) is the document of the invoice holding the order, or the one the store issues
+	 * while none does (the next emission is of it); `advice` tells how to fix a rejection of that document only;
+	 * `warnings` are what SquidCore told about the last emission.
 	 *
 	 * @return array
 	 */
 	public function present( \WC_Order $order, ?InvoiceRecord $record ): array {
 		$record = $record ?? new InvoiceRecord();
+		$document = $record->documentTypeFor( $this->settings->documentType() );
 		$now = time();
 		$deadline = $record->cancelDeadline();
 		$has_files = $record->is( InvoiceRecord::AUTHORIZED, InvoiceRecord::CANCELLED ) && $record->key() !== '';
@@ -62,23 +81,30 @@ class InvoicePresenter {
 			'orderEditUrl' => $order->get_edit_order_url(),
 			'customerName' => trim( $order->get_formatted_billing_full_name() ),
 			'orderCreatedAt' => $created ? gmdate( 'c', $created->getTimestamp() ) : null,
+			'documentType' => $document->value(),
 			'state' => $record->state() !== '' ? $record->state() : 'none',
 			'stateLabel' => InvoiceLabels::state( $record->state() ),
 			'stateChangedAt' => $state_changed > 0 ? gmdate( 'c', $state_changed ) : null,
 			'message' => $this->message( $record ),
 			'planLimit' => $record->isPlanLimitFailure() ? [ 'hasRoom' => $plan_room ] : null,
-			'advice' => $this->advice->forRecord( $record ),
-			'reasons' => array_map( [ $this, 'presentReason' ], $record->reasons() ),
+			// The rejection of an NF-e says nothing about the NFS-e the store issues now, and the other way round.
+			'advice' => $document->value() === $record->documentType()->value() ? ( $this->advice->forRecord( $record ) ?? $this->nfseFix->forRecord( $record ) ) : null,
+			'reasons' => array_map( function ( $reason ) use ( $record ) {
+				return $this->presentReason( $reason, $record->documentType() );
+			}, $record->reasons() ),
+			'warnings' => $record->warnings(),
 			'aiNcmAvailable' => $record->aiNcmAvailable(),
 			'stalled' => $record->isStalled(),
 			'attention' => $record->attention(),
-			'attentionMessage' => InvoiceLabels::attention( $record->attention() ),
+			'attentionMessage' => InvoiceLabels::attentionOf( $record ),
 			'scheduledAt' => $record->is( InvoiceRecord::SCHEDULED ) && $record->scheduledAt() ? gmdate( 'c', $record->scheduledAt() ) : null,
 			'invoice' => $record->id() !== '' ? [
 				'id' => $record->id(),
 				'number' => $record->number(),
 				'series' => $record->series(),
 				'key' => $record->key(),
+				'verificationCode' => $record->verificationCode(),
+				'competenceDate' => $record->competenceDate() !== '' ? $record->competenceDate() : null,
 				'environment' => $record->environment(),
 				'authorizedAt' => $record->authorizedAt() !== '' ? $record->authorizedAt() : null,
 			] : null,
@@ -94,7 +120,7 @@ class InvoicePresenter {
 	}
 
 	/**
-	 * The message of the invoice on every screen (the order box, the pending list, the NF-e column, Correios
+	 * The message of the invoice on every screen (the order box, the pending list, the Invoice column, Correios
 	 * Automático): the one kept on the record, but for an order the plan limit refused once the plan has invoices for
 	 * it, which is told to try again instead of to change the plan.
 	 */
@@ -112,27 +138,36 @@ class InvoicePresenter {
 
 	/**
 	 * Blocking reason with the name and edit link of its WooCommerce product, when it is about one (a variation
-	 * links to its parent).
+	 * links to its parent), and, for the NFS-e, where it is fixed (NfseFixAdvice::link()).
 	 *
 	 * @param array $reason
 	 *
-	 * @return array The reason plus `productName` and `productEditUrl`, blank when not about a product.
+	 * @return array The reason plus `productName` and `productEditUrl`, blank when not about a product, and `fixUrl`
+	 *               and `fixLabel`, blank when the reason names no place to fix it (`fixLabel` alone: the order).
 	 */
-	private function presentReason( array $reason ): array {
+	private function presentReason( array $reason, DocumentType $document ): array {
 		$product = ! empty( $reason['wcProductId'] ) ? wc_get_product( (int) $reason['wcProductId'] ) : null;
+		$fix = $document->isNfse() ? $this->nfseFix->link( (string) ( $reason['target'] ?? '' ) ) : [ 'url' => '', 'label' => '' ];
 
 		$reason['productName'] = $product ? $product->get_name() : '';
 		$reason['productEditUrl'] = $product
 			? (string) get_edit_post_link( $product->get_parent_id() ? $product->get_parent_id() : $product->get_id(), 'raw' )
 			: '';
+		$reason['fixUrl'] = $fix['url'];
+		$reason['fixLabel'] = $fix['label'];
 
 		return $reason;
 	}
 
 	/**
-	 * Invoice of the SquidCore list (InvoiceView with wcOrderId, orderNumber and recipientName), with the links of
-	 * the store. The list keeps every invoice of an order; only the one the order holds now can be refreshed or
-	 * issued again, since those actions act on the order, and only that one gets the advice on its rejection.
+	 * Invoice of the SquidCore list (InvoiceView of the NF-e or WooServiceInvoiceView of the NFS-e, with wcOrderId,
+	 * orderNumber and recipientName), with the links of the store. The list keeps every invoice of an order; only the
+	 * one the order holds now can be refreshed or issued again, since those actions act on the order, and only that
+	 * one gets the advice on its rejection (NF-e only). `sefazMessage` is the message of the authority either way.
+	 *
+	 * An NFS-e authorized late (attention LATE_AUTHORIZATION, not cancelled) is valid at the authority: it is listed as
+	 * authorized, with its files, the warning of the two valid NFS-e and, for an order whose invoice is an NFS-e, the
+	 * cancellation by its own id (`canCancel`); any other row is cancelled only when it is the invoice of the order.
 	 *
 	 * @param array $row
 	 *
@@ -142,52 +177,63 @@ class InvoicePresenter {
 		$order_id = (int) ( $row['wcOrderId'] ?? 0 );
 		$order = $order_id > 0 ? wc_get_order( $order_id ) : null;
 		$status = strtoupper( (string) ( $row['status'] ?? '' ) );
+		$late = $status !== 'CANCELLED' && ( $row['attention'] ?? '' ) === InvoiceRecord::REMOTE_LATE_AUTHORIZATION;
+		$status = $late ? 'AUTHORIZED' : $status;
 		$invoice_id = (string) ( $row['id'] ?? '' );
 		$has_files = $order_id > 0 && in_array( $status, [ 'AUTHORIZED', 'CANCELLED' ], true );
 		$until = strtotime( (string) ( $row['cancellableUntil'] ?? '' ) );
 		$record = $order instanceof \WC_Order ? $this->repository->find( $order ) : null;
 		$current = $record !== null && $invoice_id !== '' && $record->id() === $invoice_id;
+		$document = DocumentType::from( $row['documentType'] ?? null );
+		// SquidCore takes the id of another NFS-e of the order only: that row is cancelled by it, not by the order.
+		$by_id = $document->isNfse() && $record !== null && $record->documentType()->isNfse();
 
 		return [
 			'id' => $invoice_id,
+			'documentType' => $document->value(),
 			'status' => $status,
+			'attention' => $late ? InvoiceRecord::ATTENTION_LATE_AUTHORIZATION : '',
+			'attentionMessage' => $late ? InvoiceLabels::attention( InvoiceRecord::ATTENTION_LATE_AUTHORIZATION, $document ) : '',
 			'number' => (string) ( $row['numero'] ?? '' ),
 			'series' => (string) ( $row['serie'] ?? '' ),
-			'key' => InvoiceRecord::accessKey( $row['chaveNfe'] ?? '' ),
+			'key' => $document->accessKey( $row['accessKey'] ?? ( $row['chaveNfe'] ?? '' ) ),
+			'verificationCode' => (string) ( $row['verificationCode'] ?? '' ),
 			'total' => (int) ( $row['valorTotal'] ?? 0 ),
 			'issuedAt' => $row['dataEmissao'] ?? null,
 			'cancelledAt' => $row['cancelledAt'] ?? null,
 			'cancellableUntil' => $row['cancellableUntil'] ?? null,
-			'sefazMessage' => (string) ( $row['mensagemSefaz'] ?? '' ),
+			'sefazMessage' => (string) ( $row['authorityMessage'] ?? ( $row['mensagemSefaz'] ?? '' ) ),
 			// An older invoice of the order was already replaced: nothing left to fix there, only its SEFAZ message.
-			'advice' => $current ? $this->advice->forRemote( $row ) : null,
+			'advice' => $current && $document->isNfe() ? $this->advice->forRemote( $row ) : null,
 			'environment' => (string) ( $row['environment'] ?? '' ),
 			'wcOrderId' => $order_id,
 			'orderNumber' => (string) ( $row['orderNumber'] ?? $order_id ),
 			'recipientName' => (string) ( $row['recipientName'] ?? '' ),
 			'orderEditUrl' => $order instanceof \WC_Order ? $order->get_edit_order_url() : null,
-			'canCancel' => $status === 'AUTHORIZED' && empty( $row['cancelWindowExpired'] ) && ( ! $until || time() < $until ),
+			'canCancel' => $status === 'AUTHORIZED' && ( $current || $by_id ) && empty( $row['cancelWindowExpired'] ) && ( ! $until || time() < $until ),
 			'canRefresh' => $current && in_array( $status, [ 'DRAFT', 'PROCESSING' ], true ),
 			'canRetry' => $current && in_array( $status, [ 'ERROR', 'DENIED' ], true ) && $record->canEmit( time() ),
-			'downloads' => $has_files ? $this->downloads( $order_id, $invoice_id, $status === 'CANCELLED' ) : null,
+			'downloads' => $has_files ? $this->downloads( $order_id, $invoice_id, $status === 'CANCELLED', $document ) : null,
 		];
 	}
 
 	/**
 	 * Admin links of the invoice files; a cancelled invoice also has the XML of its cancellation event.
 	 *
-	 * @param string $invoiceId SquidCore id of the invoice; blank for the current one of the order.
+	 * @param string            $invoiceId SquidCore id of the invoice; blank for the current one of the order.
+	 * @param DocumentType|null $document  Document of the invoice of a list row, which may not be the one of the order
+	 *                                     record; null for the invoice of the order.
 	 *
 	 * @return array{danfe: string, xml: string, cancellationXml?: string}
 	 */
-	private function downloads( int $orderId, string $invoiceId, bool $cancelled ): array {
+	private function downloads( int $orderId, string $invoiceId, bool $cancelled, ?DocumentType $document = null ): array {
 		$links = [
-			'danfe' => InvoiceUrls::adminDownload( $orderId, InvoiceApi::FILE_DANFE, $invoiceId ),
-			'xml' => InvoiceUrls::adminDownload( $orderId, InvoiceApi::FILE_XML, $invoiceId ),
+			'danfe' => InvoiceUrls::adminDownload( $orderId, InvoiceApi::FILE_DANFE, $invoiceId, $document ),
+			'xml' => InvoiceUrls::adminDownload( $orderId, InvoiceApi::FILE_XML, $invoiceId, $document ),
 		];
 
 		if ( $cancelled ) {
-			$links['cancellationXml'] = InvoiceUrls::adminDownload( $orderId, InvoiceApi::FILE_CANCELLATION_XML, $invoiceId );
+			$links['cancellationXml'] = InvoiceUrls::adminDownload( $orderId, InvoiceApi::FILE_CANCELLATION_XML, $invoiceId, $document );
 		}
 
 		return $links;

@@ -1,31 +1,36 @@
 <?php
 /**
- * Content of the "Invoice (NF-e)" box of the order edit screen. Also returned by the order invoice REST routes, so
- * the box script can swap it after each action.
+ * Content of the "Invoice" box of the order edit screen (NF-e or NFS-e). Also returned by the order invoice REST
+ * routes, so the box script can swap it after each action.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
  *
- * @var array  $invoice         InvoicePresenter::present(); `advice` (SefazRejectionAdvice::build()) explains a rejection
- *                              the store owner can fix.
+ * @var array  $invoice         InvoicePresenter::present(); `advice` (SefazRejectionAdvice::build(), or
+ *                              NfseFixAdvice::forRecord() for the NFS-e) explains a rejection the store owner can fix.
+ * @var bool   $is_nfse         The invoice is an NFS-e: number without series, verification code, no NCM.
  * @var array  $notice          Optional {type, message} shown on top.
  * @var bool   $is_new_order    The order was not saved yet.
  * @var string $emit_label      Label of the emission button.
  * @var string $emit_confirm    Confirmation asked before the emission, blank for none.
  * @var bool   $refresh_first   "Refresh" is the main action instead of the emission (SEFAZ already received the invoice).
  * @var string $scheduled_text  Date of the scheduled emission.
- * @var string $deadline_text   Last moment to cancel the invoice.
+ * @var string $processing_text What the authority (SEFAZ, the national issuer) is doing while it processes the invoice.
+ * @var string $cancel_window_text Until when the authorized invoice can be cancelled, or what to do once it cannot.
  * @var string $authorized_text Date of the authorization.
  * @var string $state_since_text When an invoice waiting for the store owner moved to its state ("Failed on ..."), blank
  *                               for the other states.
  * @var string $key_text        Access key in groups of four digits.
- * @var array  $reasons         Blocking reasons (InvoicePresenter): {message, productName, productEditUrl, ...}.
+ * @var array  $reasons         Blocking reasons (InvoicePresenter): {message, productName, productEditUrl, fixUrl,
+ *                              fixLabel, ...}; the NFS-e links the screen of SquidCore that fixes each one.
  * @var bool   $ai_fillable     The missing NCM can be filled by the AI of SquidCore.
  * @var bool   $ncm_hint        Show how to enable filling the NCM with AI.
  * @var string $ai_connect_url  Integrations page of the SquidCore panel, where an AI is connected; blank without the hint.
  * @var string $plans_url       Plans of the SquidCore panel, when the invoice limit of the plan refused the invoice and
  *                              the plan has no invoices for it yet.
  * @var array  $plans_texts     {hint, label} of the plans link.
+ * @var string $pdf_label       Label of the PDF: the DANFE of the NF-e, the DANFSe of the NFS-e.
+ * @var string $justification_label Label of the cancellation reason, which goes to the authority.
  * @var int    $min_length      Minimum length of the cancellation reason.
  * @var int    $max_length      Maximum length of the cancellation reason.
  * @var string $danfe_print_url   Simplified DANFE print of Correios Automático; blank when not offered.
@@ -78,19 +83,22 @@ $infixs_squidcore_advice = $invoice['advice'];
 <?php elseif ( $infixs_squidcore_state === 'emitting' ) : ?>
 	<p class="isq-invoice__text"><?php esc_html_e( 'Sending the invoice to SquidCore.', 'infixs-squidcore-erp' ); ?></p>
 <?php elseif ( $infixs_squidcore_state === 'processing' ) : ?>
-	<p class="isq-invoice__text">
-		<?php
-		echo esc_html( $invoice['stalled']
-			? __( 'SEFAZ is taking longer than usual. Click "Refresh" to check again.', 'infixs-squidcore-erp' )
-			: __( 'Waiting for SEFAZ to authorize the invoice.', 'infixs-squidcore-erp' ) );
-		?>
-	</p>
+	<p class="isq-invoice__text"><?php echo esc_html( $processing_text ); ?></p>
 <?php endif; ?>
 
 <?php if ( $infixs_squidcore_details && in_array( $infixs_squidcore_state, [ 'authorized', 'cancelled' ], true ) ) : ?>
 	<dl class="isq-invoice__details">
-		<dt><?php esc_html_e( 'Number / series', 'infixs-squidcore-erp' ); ?></dt>
-		<dd><?php echo esc_html( $infixs_squidcore_details['number'] . ' / ' . $infixs_squidcore_details['series'] ); ?></dd>
+		<?php if ( $is_nfse ) : ?>
+			<dt><?php esc_html_e( 'Number', 'infixs-squidcore-erp' ); ?></dt>
+			<dd><?php echo esc_html( $infixs_squidcore_details['number'] ); ?></dd>
+			<?php if ( $infixs_squidcore_details['verificationCode'] !== '' ) : ?>
+				<dt><?php esc_html_e( 'Verification code', 'infixs-squidcore-erp' ); ?></dt>
+				<dd class="isq-invoice__key"><?php echo esc_html( $infixs_squidcore_details['verificationCode'] ); ?></dd>
+			<?php endif; ?>
+		<?php else : ?>
+			<dt><?php esc_html_e( 'Number / series', 'infixs-squidcore-erp' ); ?></dt>
+			<dd><?php echo esc_html( $infixs_squidcore_details['number'] . ' / ' . $infixs_squidcore_details['series'] ); ?></dd>
+		<?php endif; ?>
 		<?php if ( $key_text !== '' ) : ?>
 			<dt><?php esc_html_e( 'Access key', 'infixs-squidcore-erp' ); ?></dt>
 			<dd class="isq-invoice__key"><?php echo esc_html( $key_text ); ?></dd>
@@ -101,14 +109,7 @@ $infixs_squidcore_advice = $invoice['advice'];
 		<?php endif; ?>
 	</dl>
 	<?php if ( $infixs_squidcore_state === 'authorized' ) : ?>
-		<p class="isq-invoice__hint">
-			<?php
-			echo esc_html( $invoice['canCancel'] && $deadline_text !== ''
-				/* translators: %s: date and time. */
-				? sprintf( __( 'Can be cancelled until %s.', 'infixs-squidcore-erp' ), $deadline_text )
-				: __( 'The cancellation window has ended. To undo it, issue a return invoice (NF-e de devolução) in SquidCore.', 'infixs-squidcore-erp' ) );
-			?>
-		</p>
+		<p class="isq-invoice__hint"><?php echo esc_html( $cancel_window_text ); ?></p>
 	<?php endif; ?>
 	<?php if ( $danfe_status_text !== '' ) : ?>
 		<p class="isq-invoice__hint isq-invoice__danfe"><?php echo esc_html( $danfe_status_text ); ?></p>
@@ -131,12 +132,16 @@ $infixs_squidcore_advice = $invoice['advice'];
 <?php if ( $infixs_squidcore_advice ) : ?>
 	<div class="isq-invoice__advice" data-isq-advice="<?php echo esc_attr( $infixs_squidcore_advice['kind'] ); ?>">
 		<p class="isq-invoice__advice-title"><?php echo esc_html( $infixs_squidcore_advice['title'] ); ?></p>
-		<p><?php echo esc_html( $infixs_squidcore_advice['cause'] ); ?></p>
-		<ol class="isq-invoice__advice-steps">
-			<?php foreach ( $infixs_squidcore_advice['steps'] as $infixs_squidcore_step ) : ?>
-				<li><?php echo esc_html( $infixs_squidcore_step ); ?></li>
-			<?php endforeach; ?>
-		</ol>
+		<?php if ( $infixs_squidcore_advice['cause'] !== '' ) : ?>
+			<p><?php echo esc_html( $infixs_squidcore_advice['cause'] ); ?></p>
+		<?php endif; ?>
+		<?php if ( $infixs_squidcore_advice['steps'] ) : ?>
+			<ol class="isq-invoice__advice-steps">
+				<?php foreach ( $infixs_squidcore_advice['steps'] as $infixs_squidcore_step ) : ?>
+					<li><?php echo esc_html( $infixs_squidcore_step ); ?></li>
+				<?php endforeach; ?>
+			</ol>
+		<?php endif; ?>
 		<?php if ( $infixs_squidcore_advice['actionUrl'] !== '' ) : ?>
 			<p>
 				<a class="button" href="<?php echo esc_url( $infixs_squidcore_advice['actionUrl'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $infixs_squidcore_advice['actionLabel'] ); ?></a>
@@ -157,6 +162,11 @@ $infixs_squidcore_advice = $invoice['advice'];
 						echo esc_html( sprintf( __( 'Edit %s', 'infixs-squidcore-erp' ), $infixs_squidcore_reason['productName'] ) );
 						?>
 					</a>
+				<?php endif; ?>
+				<?php if ( $infixs_squidcore_reason['fixUrl'] !== '' ) : ?>
+					<a href="<?php echo esc_url( $infixs_squidcore_reason['fixUrl'] ); ?>" target="_blank" rel="noopener noreferrer" data-isq-fix><?php echo esc_html( $infixs_squidcore_reason['fixLabel'] ); ?></a>
+				<?php elseif ( $infixs_squidcore_reason['fixLabel'] !== '' ) : ?>
+					<span class="isq-invoice__hint" data-isq-fix><?php echo esc_html( $infixs_squidcore_reason['fixLabel'] ); ?></span>
 				<?php endif; ?>
 			</li>
 		<?php endforeach; ?>
@@ -180,7 +190,7 @@ $infixs_squidcore_advice = $invoice['advice'];
 		<button type="button" class="button" data-isq-action="fill-ncm"><?php esc_html_e( 'Fill NCM with AI', 'infixs-squidcore-erp' ); ?></button>
 	<?php endif; ?>
 	<?php if ( $invoice['downloads'] ) : ?>
-		<a class="button" href="<?php echo esc_url( $invoice['downloads']['danfe'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'DANFE', 'infixs-squidcore-erp' ); ?></a>
+		<a class="button" href="<?php echo esc_url( $invoice['downloads']['danfe'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $pdf_label ); ?></a>
 		<a class="button" href="<?php echo esc_url( $invoice['downloads']['xml'] ); ?>"><?php esc_html_e( 'XML', 'infixs-squidcore-erp' ); ?></a>
 		<?php if ( ! empty( $invoice['downloads']['cancellationXml'] ) ) : ?>
 			<a class="button" href="<?php echo esc_url( $invoice['downloads']['cancellationXml'] ); ?>"><?php esc_html_e( 'Cancellation XML', 'infixs-squidcore-erp' ); ?></a>
@@ -200,7 +210,7 @@ $infixs_squidcore_advice = $invoice['advice'];
 
 <?php if ( $invoice['canCancel'] ) : ?>
 	<div class="isq-invoice__cancel" data-isq-cancel hidden>
-		<label for="isq-invoice-justification-<?php echo (int) $invoice['orderId']; ?>"><?php esc_html_e( 'Reason for the cancellation (sent to SEFAZ)', 'infixs-squidcore-erp' ); ?></label>
+		<label for="isq-invoice-justification-<?php echo (int) $invoice['orderId']; ?>"><?php echo esc_html( $justification_label ); ?></label>
 		<textarea id="isq-invoice-justification-<?php echo (int) $invoice['orderId']; ?>" rows="3" maxlength="<?php echo (int) $max_length; ?>" data-isq-justification></textarea>
 		<p class="isq-invoice__counter">
 			<span data-isq-counter>0</span>/<?php echo (int) $max_length; ?>

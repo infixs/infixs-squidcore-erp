@@ -1,5 +1,5 @@
 /**
- * "Invoice (NF-e)" box of the order edit screen.
+ * "Invoice" box of the order edit screen (NF-e or NFS-e).
  *
  * Each action calls the order invoice REST route and swaps the box content with the HTML it returns. The page is
  * never reloaded, so unsaved changes of the order are kept.

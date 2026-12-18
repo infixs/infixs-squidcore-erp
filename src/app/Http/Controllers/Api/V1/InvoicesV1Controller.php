@@ -4,13 +4,15 @@ namespace Infixs\SquidCore\Http\Controllers\Api\V1;
 
 use Infixs\SquidCore\AvelPress\Routing\Controller;
 use Infixs\SquidCore\AvelPress\Utils\Sanitizer;
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\DocumentType;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoicePresenter;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceService;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Invoices (NF-e) page of the dashboard: the SquidCore list and the orders waiting for the store owner.
+ * Invoices page of the dashboard: the SquidCore list (of the NF-e or the NFS-e, the one the store issues unless the
+ * page asks for the other) and the orders waiting for the store owner.
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -27,13 +29,14 @@ class InvoicesV1Controller extends Controller {
 		$status = strtoupper( Sanitizer::string( $request->get_param( 'status' ) ) );
 		// The dashboard table names the page `p`, the key it also keeps in the admin URL, where `page` is the screen.
 		$page = $request->get_param( 'p' ) ?? $request->get_param( 'page' );
+		$document = Sanitizer::string( $request->get_param( 'documentType' ) );
 
 		$result = $this->service()->listRemote( [
 			'page' => max( 1, Sanitizer::integer( $page, 1 ) ),
 			'perPage' => min( self::MAX_PER_PAGE, max( 1, Sanitizer::integer( $request->get_param( 'perPage' ), 20 ) ) ),
 			'status' => in_array( $status, self::STATUSES, true ) ? $status : '',
 			'search' => Sanitizer::string( $request->get_param( 'search' ) ),
-		] );
+		], DocumentType::isValid( $document ) ? DocumentType::from( $document ) : null );
 
 		if ( is_wp_error( $result ) ) {
 			return $result;

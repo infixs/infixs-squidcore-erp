@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import AiNcmAction from "@/components/fiscal/AiNcmAction.vue";
 import NcmAiFill from "@/components/fiscal/ncm-ai/NcmAiFill.vue";
+import NfseStatusCard from "@/components/fiscal/NfseStatusCard.vue";
 import NumberingCard from "@/components/fiscal/NumberingCard.vue";
 import OptionsGroup from "@/components/shared/OptionsGroup.vue";
 import WarningNotice from "@/components/shared/WarningNotice.vue";
 import { useInvoiceLabels } from "@/composables/useInvoiceLabels";
-import { AI_NCM_FOCUS, INVOICE_DELAY_HOURS } from "@/lib/invoices";
+import { AI_NCM_FOCUS, documentTypeOf, INVOICE_DELAY_HOURS } from "@/lib/invoices";
 import { useI18n } from "@/composables/useI18n";
 import { resolveErrorMessage } from "@/lib/errors";
 import { useStatusPolling } from "@/composables/useStatusPolling";
@@ -38,6 +39,12 @@ const { isStarting, startOAuth } = useOAuthConnect();
 const form = ref<InvoiceSettings>({ ...invoices.value });
 
 const shouldShowSkeleton = computed(() => isLoading.value && !hasLoaded.value);
+/** Follows the form: the NFS-e has no NCM, no WebmaniaBR numbering and no Correios pre-posting. */
+const isNfse = computed(() => form.value.documentType === "nfse");
+const documentChoice = computed({
+  get: () => form.value.documentType,
+  set: (value: string) => (form.value.documentType = documentTypeOf(value)),
+});
 const correios = computed(() => integrations.value.correiosAutomatico);
 const aiNcmAvailable = computed(() => connection.value?.aiNcmAvailable ?? false);
 /** Waiting only applies to invoices issued automatically, by a PRO that can wait. */
@@ -96,7 +103,7 @@ watch(
  * settings and the connection (which enables the option) are known.
  */
 async function focusRequestedOption() {
-  if (route.query.focus !== AI_NCM_FOCUS || !hasLoaded.value || !connection.value) return;
+  if (route.query.focus !== AI_NCM_FOCUS || !hasLoaded.value || !connection.value || isNfse.value) return;
 
   await nextTick();
   const option = document.getElementById("squidcore-invoices-ai-ncm");
@@ -133,10 +140,17 @@ async function save() {
   <div class="isce:space-y-6">
     <div class="isce:space-y-1">
       <h2 class="isce:text-lg isce:font-semibold">
-        {{ t("settings.invoices.title", "Invoices (NF-e)") }}
+        {{ isNfse ? t("settings.invoices.title_nfse", "Invoices (NFS-e)") : t("settings.invoices.title", "Invoices (NF-e)") }}
       </h2>
       <p class="isce:text-sm isce:text-muted-foreground">
-        {{ t("settings.invoices.description", "SquidCore issues the NF-e of the paid orders with the tax data of your organization.") }}
+        {{
+          isNfse
+            ? t(
+                "settings.invoices.description_nfse",
+                "SquidCore issues the NFS-e of the paid orders through the national issuer, with the service data of your organization.",
+              )
+            : t("settings.invoices.description", "SquidCore issues the NF-e of the paid orders with the tax data of your organization.")
+        }}
       </p>
     </div>
 
@@ -157,7 +171,7 @@ async function save() {
       {{
         t(
           "settings.invoices.missing_permission_oauth",
-          "The SquidCore connection cannot issue invoices: the NF-e permissions were not approved. Reconnect with SquidCore and approve every permission.",
+          "The SquidCore connection cannot issue invoices: the invoice permissions were not approved. Reconnect with SquidCore and approve every permission.",
         )
       }}
       <template #action>
@@ -173,7 +187,7 @@ async function save() {
       {{
         t(
           "settings.invoices.missing_permission",
-          "The saved access token cannot issue invoices: it was generated before NF-e support. Generate a new token in SquidCore and save it in Connection.",
+          "The saved access token cannot issue invoices: it was generated before the invoice permissions. Generate a new token in SquidCore and save it in Connection.",
         )
       }}
       <template #action>
@@ -204,11 +218,37 @@ async function save() {
     </div>
 
     <template v-else>
+      <OptionsGroup :title="t('settings.invoices.document', 'Invoice type')">
+        <RadioGroup v-model="documentChoice" class="isce:gap-2" :aria-label="t('settings.invoices.document', 'Invoice type')">
+          <div class="isce:flex isce:items-center isce:gap-3">
+            <RadioGroupItem id="squidcore-invoices-document-nfe" value="nfe" />
+            <Label for="squidcore-invoices-document-nfe" class="isce:text-foreground">
+              {{ t("settings.invoices.document_nfe", "NF-e (products)") }}
+            </Label>
+          </div>
+          <div class="isce:flex isce:items-center isce:gap-3">
+            <RadioGroupItem id="squidcore-invoices-document-nfse" value="nfse" />
+            <Label for="squidcore-invoices-document-nfse" class="isce:text-foreground">
+              {{ t("settings.invoices.document_nfse", "NFS-e (services, e.g. software licenses)") }}
+            </Label>
+          </div>
+        </RadioGroup>
+        <p class="isce:text-xs isce:text-muted-foreground">
+          {{ t("settings.invoices.document_hint", "An order with an invoice authorized or being processed keeps its type.") }}
+        </p>
+        <!-- The setup of the NFS-e lives in SquidCore: its situation, and the way there. -->
+        <NfseStatusCard v-if="isNfse && connection?.connected" :automatic="form.enabled" />
+      </OptionsGroup>
+
       <OptionsGroup :title="t('settings.invoices.automatic', 'Automatic emission')">
         <div class="isce:flex isce:items-center isce:gap-3">
           <Checkbox id="squidcore-invoices-enabled" v-model:model-value="form.enabled" />
           <Label for="squidcore-invoices-enabled" class="isce:text-foreground">
-            {{ t("settings.invoices.enabled_label", "Issue the NF-e automatically after the payment") }}
+            {{
+              isNfse
+                ? t("settings.invoices.enabled_label_nfse", "Issue the NFS-e automatically after the payment")
+                : t("settings.invoices.enabled_label", "Issue the NF-e automatically after the payment")
+            }}
           </Label>
         </div>
         <p class="isce:text-xs isce:text-muted-foreground">
@@ -228,7 +268,7 @@ async function save() {
             </Button>
           </template>
         </WarningNotice>
-        <NumberingCard v-if="webmania?.hasInvoiceHistory && numbering" :check="numbering" />
+        <NumberingCard v-if="!isNfse && webmania?.hasInvoiceHistory && numbering" :check="numbering" />
       </OptionsGroup>
 
       <OptionsGroup :title="t('settings.invoices.when', 'When to issue')">
@@ -252,7 +292,7 @@ async function save() {
         </p>
       </OptionsGroup>
 
-      <OptionsGroup :title="t('settings.invoices.ncm', 'Missing NCM')">
+      <OptionsGroup v-if="!isNfse" :title="t('settings.invoices.ncm', 'Missing NCM')">
         <div
           v-if="ncmCoverage && (isCountingNcm || (ncmCoverage.total > 0 && ncmCoverage.withoutNcm > 0))"
           class="isce:flex isce:flex-wrap isce:items-center isce:gap-x-3 isce:gap-y-1"
@@ -339,15 +379,35 @@ async function save() {
         <div class="isce:flex isce:items-center isce:gap-3">
           <Checkbox id="squidcore-invoices-email" v-model:model-value="form.customerEmail" />
           <Label for="squidcore-invoices-email" class="isce:text-foreground">
-            {{ t("settings.invoices.email_label", "DANFE and XML links in the completed order e-mail") }}
+            {{
+              isNfse
+                ? t("settings.invoices.email_label_nfse", "Invoice PDF and XML links in the completed order e-mail")
+                : t("settings.invoices.email_label", "DANFE and XML links in the completed order e-mail")
+            }}
           </Label>
         </div>
+        <template v-if="isNfse">
+          <div class="isce:flex isce:items-center isce:gap-3">
+            <Checkbox id="squidcore-invoices-nfse-email" v-model:model-value="form.nfseCustomerEmail" />
+            <Label for="squidcore-invoices-nfse-email" class="isce:text-foreground">
+              {{ t("settings.invoices.nfse_email_label", "E-mail the customer when the NFS-e is authorized") }}
+            </Label>
+          </div>
+          <p class="isce:text-xs isce:text-muted-foreground">
+            {{
+              t(
+                "settings.invoices.nfse_email_hint",
+                "The \"Service invoice available (NFS-e)\" e-mail. Its subject and texts are in WooCommerce > Settings > Emails.",
+              )
+            }}
+          </p>
+        </template>
         <p class="isce:text-xs isce:text-muted-foreground">
           {{ t("settings.invoices.email_hint", "The customer always finds the invoice in the order details of My Account.") }}
         </p>
       </OptionsGroup>
 
-      <OptionsGroup v-if="correios.active" :title="t('settings.invoices.correios', 'Correios Automático')">
+      <OptionsGroup v-if="correios.active && !isNfse" :title="t('settings.invoices.correios', 'Correios Automático')">
         <div class="isce:flex isce:items-center isce:gap-3">
           <!-- Without the PRO, or without the automatic emission, the option has no effect: shown off, while the saved value is kept. -->
           <Checkbox

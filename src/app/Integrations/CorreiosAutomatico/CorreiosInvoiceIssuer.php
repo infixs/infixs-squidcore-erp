@@ -254,14 +254,17 @@ class CorreiosInvoiceIssuer {
 
 	/**
 	 * Whether SquidCore issues the NF-e of the order: never for the shipment of a marketplace vendor (vendors issue
-	 * their own invoices) nor for an order that holds the NF-e of another provider (or one typed by hand).
+	 * their own invoices), for an order that holds the NF-e of another provider (or one typed by hand) nor for an
+	 * order whose invoice is a service invoice (NFS-e), which Correios does not take.
 	 *
 	 * @param mixed $context vendor_id, invoice.
 	 */
 	private function issuesFor( $context, ?InvoiceRecord $record ): bool {
 		$context = is_array( $context ) ? $context : [];
 
-		return empty( $context['vendor_id'] ) && CorreiosInvoiceBridge::holdsInvoice( $record, $context['invoice'] ?? null );
+		return empty( $context['vendor_id'] )
+			&& $this->service->documentTypeOf( $record )->isNfe()
+			&& CorreiosInvoiceBridge::holdsInvoice( $record, $context['invoice'] ?? null );
 	}
 
 	private function stateOf( ?InvoiceRecord $record ): string {

@@ -2,6 +2,7 @@
 
 namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices\Admin;
 
+use Infixs\SquidCore\Integrations\WooCommerce\Invoices\DocumentType;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceDownloadResponder;
 use Infixs\SquidCore\Integrations\WooCommerce\Invoices\InvoiceUrls;
 
@@ -33,6 +34,7 @@ class InvoiceAdminDownload {
 		$order_id = isset( $_GET['order_id'] ) ? absint( wp_unslash( $_GET['order_id'] ) ) : 0;
 		$file = isset( $_GET['file'] ) ? sanitize_key( wp_unslash( $_GET['file'] ) ) : '';
 		$invoice_id = isset( $_GET['nfe_id'] ) ? sanitize_text_field( wp_unslash( $_GET['nfe_id'] ) ) : '';
+		$document = isset( $_GET['document'] ) ? sanitize_key( wp_unslash( $_GET['document'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		check_admin_referer( InvoiceUrls::adminNonceAction( $order_id ) );
@@ -47,6 +49,6 @@ class InvoiceAdminDownload {
 			wp_die( esc_html__( 'Order not found.', 'infixs-squidcore-erp' ), '', [ 'response' => 404 ] );
 		}
 
-		$this->responder->serve( $order, $file, $invoice_id );
+		$this->responder->serve( $order, $file, $invoice_id, DocumentType::isValid( $document ) ? DocumentType::from( $document ) : null );
 	}
 }

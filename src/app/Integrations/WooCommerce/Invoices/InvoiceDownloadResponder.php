@@ -4,11 +4,12 @@ namespace Infixs\SquidCore\Integrations\WooCommerce\Invoices;
 
 use Infixs\SquidCore\Services\ConnectionService;
 use Infixs\SquidCore\Support\ApiErrorMessage;
+use Infixs\SquidCore\Support\PageCache;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Serves the DANFE (PDF) or the XML of an order invoice, fetched from SquidCore.
+ * Serves the PDF (DANFE of the NF-e, DANFSe of the NFS-e) or the XML of an order invoice, fetched from SquidCore.
  *
  * Only a PDF or an XML answer is passed on, so the store never serves anything else from SquidCore on its own
  * domain. The DANFE opens in the browser; the XML is downloaded.
@@ -37,11 +38,6 @@ class InvoiceDownloadResponder {
 	];
 
 	/**
-	 * Digits of an NF-e access key.
-	 */
-	private const KEY_LENGTH = 44;
-
-	/**
 	 * @var InvoiceApi
 	 */
 	protected $api;
@@ -65,11 +61,16 @@ class InvoiceDownloadResponder {
 	/**
 	 * Sends the file and ends the request; a failure ends it with an error page.
 	 *
-	 * @param string $file InvoiceApi::FILE_DANFE, FILE_XML or FILE_CANCELLATION_XML.
-	 * @param string $invoiceId SquidCore id of an older invoice of the order; blank for the current one.
+	 * @param string            $file      InvoiceApi::FILE_DANFE, FILE_XML or FILE_CANCELLATION_XML.
+	 * @param string            $invoiceId SquidCore id of an older invoice of the order; blank for the current one.
+	 * @param DocumentType|null $document  Document of that invoice; null for the one of the invoice of the order.
 	 */
-	public function serve( \WC_Order $order, string $file, string $invoiceId = '' ): void {
-		$response = $this->prepare( $order, $file, $invoiceId );
+	public function serve( \WC_Order $order, string $file, string $invoiceId = '', ?DocumentType $document = null ): void {
+		// Neither the file nor the error page is kept by a page cache. Before send(): closing the output buffers is when
+		// LiteSpeed Cache settles its header; the headers of the file, sent after, stay the last word.
+		PageCache::disable( 'SquidCore invoice download' );
+
+		$response = $this->prepare( $order, $file, $invoiceId, $document );
 
 		if ( is_wp_error( $response ) ) {
 			$data = (array) $response->get_error_data();
@@ -90,20 +91,24 @@ class InvoiceDownloadResponder {
 	/**
 	 * Fetches the file and builds the answer to the browser.
 	 *
-	 * @param string $file InvoiceApi::FILE_DANFE, FILE_XML or FILE_CANCELLATION_XML.
-	 * @param string $invoiceId SquidCore id of an older invoice of the order; blank for the current one.
+	 * @param string            $file      InvoiceApi::FILE_DANFE, FILE_XML or FILE_CANCELLATION_XML.
+	 * @param string            $invoiceId SquidCore id of an older invoice of the order; blank for the current one.
+	 * @param DocumentType|null $document  Document of that invoice (a row of the invoices list, which may differ from
+	 *                                     the invoice of the order); null for the one of the invoice of the order.
 	 *
 	 * @return array{headers: array<string, string>, body: string}|\WP_Error
 	 */
-	public function prepare( \WC_Order $order, string $file, string $invoiceId = '' ) {
+	public function prepare( \WC_Order $order, string $file, string $invoiceId = '', ?DocumentType $document = null ) {
 		if ( ! isset( self::CONTENT_TYPES[ $file ] ) ) {
 			return new \WP_Error( 'invalid_invoice_file', __( 'Unknown invoice file.', 'infixs-squidcore-erp' ), [ 'status' => 400 ] );
 		}
 
-		$download = $this->api->interactive()->download( $order->get_id(), $file, $invoiceId );
+		$record = $this->repository->find( $order );
+		$document = $document ?? ( $record ? $record->documentType() : DocumentType::nfe() );
+		$download = $this->api->forDocument( $document )->interactive()->download( $order->get_id(), $file, $invoiceId );
 
 		if ( is_wp_error( $download ) ) {
-			return new \WP_Error( 'invoice_download_failed', ApiErrorMessage::describeInvoice( $download, $this->connection->invoicePermission() ), [
+			return new \WP_Error( 'invoice_download_failed', ApiErrorMessage::describeInvoice( $download, $this->connection->invoicePermission(), $document ), [
 				'status' => ApiErrorMessage::status( $download ) === 404 ? 404 : 502,
 			] );
 		}
@@ -117,7 +122,7 @@ class InvoiceDownloadResponder {
 		return [
 			'headers' => [
 				'Content-Type' => self::CONTENT_TYPES[ $file ][0],
-				'Content-Disposition' => sprintf( '%s; filename="%s"', $disposition, $this->filename( $order, $file, $invoiceId, $download['filename'] ) ),
+				'Content-Disposition' => sprintf( '%s; filename="%s"', $disposition, $this->filename( $order, $record, $document, $file, $invoiceId, $download['filename'] ) ),
 				'Content-Length' => (string) strlen( $download['body'] ),
 				'X-Content-Type-Options' => 'nosniff',
 				'Cache-Control' => 'private, no-store, max-age=0',
@@ -147,22 +152,21 @@ class InvoiceDownloadResponder {
 	}
 
 	/**
-	 * NFe-{access key}.pdf|.xml|-cancelamento.xml. The key comes from the name given by SquidCore, otherwise from the record of the
-	 * current invoice; the order number when neither has one.
+	 * NFe-{access key} (44 digits) or NFSe-{access key} (50 letters and digits), then .pdf, .xml or -cancelamento.xml.
+	 * The key comes from the name given by SquidCore, otherwise from the record of the current invoice; the order
+	 * number when neither has one.
 	 */
-	private function filename( \WC_Order $order, string $file, string $invoiceId, string $upstreamName ): string {
-		$key = preg_replace( '/\D/', '', pathinfo( $upstreamName, PATHINFO_FILENAME ) );
+	private function filename( \WC_Order $order, ?InvoiceRecord $record, DocumentType $document, string $file, string $invoiceId, string $upstreamName ): string {
+		$key = $document->findAccessKey( (string) pathinfo( $upstreamName, PATHINFO_FILENAME ) );
 
-		if ( strlen( $key ) !== self::KEY_LENGTH ) {
-			$record = $this->repository->find( $order );
-			$is_current = $record && ( $invoiceId === '' || $invoiceId === $record->id() );
-			$key = $is_current ? preg_replace( '/\D/', '', $record->key() ) : '';
+		if ( $key === '' && $record && $record->documentType()->value() === $document->value() && ( $invoiceId === '' || $invoiceId === $record->id() ) ) {
+			$key = $document->findAccessKey( $record->key() );
 		}
 
-		if ( strlen( $key ) !== self::KEY_LENGTH ) {
+		if ( $key === '' ) {
 			$key = sanitize_file_name( (string) $order->get_order_number() );
 		}
 
-		return 'NFe-' . $key . self::SUFFIXES[ $file ];
+		return $document->filePrefix() . $key . self::SUFFIXES[ $file ];
 	}
 }

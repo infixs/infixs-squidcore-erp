@@ -4,7 +4,7 @@ Tags: erp, nfe, nota fiscal, invoice, brazil
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.3
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ A SquidCore account is required. The plugin itself is free; the features availab
 * **Order sync**: new orders, status changes and confirmed payments are sent to SquidCore, including the Brazilian checkout fields (CPF, CNPJ, number, neighborhood)
 * **Automatic NF-e after payment**: when the order is paid, SquidCore issues the NF-e and the plugin keeps the order up to date with its status
 * **Manual control**: issue, retry or cancel the NF-e from the order screen whenever you need
+* **NFS-e for services**: a store that sells services (software licenses, for example) issues the NFS-e through the national issuer instead of the NF-e, with its PDF (DANFSe) and XML in the order, the customer area and an email of its own
 * **DANFE and XML in the order**: download the DANFE (PDF), the XML and the cancellation XML from the order screen and from the orders list column
 * **DANFE and XML for the customer**: download links in My Account > Orders and in the WooCommerce order emails
 * **NCM with AI**: an NCM field on every product, also used by Correios Automático, and SquidCore's AI can fill the missing NCM codes of an order before the invoice is issued
@@ -65,8 +66,11 @@ The plugin is a connector for the SquidCore ERP platform, provided by Infixs. It
 * **When products, variations or categories are created, updated, trashed or deleted**: the item data is sent (name, SKU, descriptions, prices, stock, dimensions, weight, attributes, image URLs, categories, tags and NCM), along with your site URL.
 * **When orders are created, change status or are paid**: the order data is sent, including the customer's name, company, email, phone, billing and shipping addresses, Brazilian fields (CPF, CNPJ, IE, RG, number, neighborhood, cell phone), order items, totals, shipping, fees, coupons, payment method and customer note, along with your site URL.
 * **When an NF-e is issued, checked, cancelled or downloaded**: the order identifier and the requested action are sent, and the invoice status, DANFE (PDF) and XML files are received.
+* **When an NFS-e (service invoice) is issued, checked, cancelled or downloaded**: the order identifier and the requested action are sent to https://api.squidcore.com/v1/integrations/apps/woocommerce/orders/{order id}/nfse, and the invoice status, PDF and XML files are received. A cancellation also sends the reason you type, which goes to the national issuer.
+* **When the Invoices screen lists the NFS-e**: the page, the status filter and the search text you type are sent to https://api.squidcore.com/v1/integrations/apps/woocommerce/nfse, and the NFS-e of the store are received with their number, order, customer name, amount and status.
+* **When the invoice settings show the NFS-e**: they read from SquidCore whether your account issues the NFS-e, the environment of the next invoice and the setup steps still missing (https://api.squidcore.com/v1/integrations/apps/woocommerce/nfse/status). Only the access token goes with this read, once each time the settings open the NFS-e.
 * **When you check the NF-e numbering of a store that used WebmaniaBR**: the Import data tab and the NF-e settings read from SquidCore the NF-e series with their next and last numbers (https://api.squidcore.com/v1/tax-invoice/nfe/numeracoes and https://api.squidcore.com/v1/tax-invoice/nfe/numeracoes/emitidos) and the tax defaults of your company, such as the CFOP and the operation nature (https://api.squidcore.com/v1/tax-invoice/fiscal-settings), so you can continue the numbering where WebmaniaBR stopped. Only the access token goes with these reads: nothing about the WebmaniaBR invoices is sent. The answer is cached for 10 minutes.
-* **To show the invoices of the month against your plan**: the dashboard and the Invoices screen read from SquidCore how many NF-e and NFC-e your organization issued this month and the invoice limit of its plan (https://api.squidcore.com/v1/integrations/apps/woocommerce/nfe/usage). The read runs in the background, at most every 10 minutes while the SquidCore pages of the WordPress admin are open and shortly after an invoice is authorized, and right away when you click Refresh. Only the access token goes with it. The answer is cached for up to a day.
+* **To show the invoices of the month against your plan**: the dashboard and the Invoices screen read from SquidCore how many NF-e, NFC-e and production NFS-e your organization issued this month and the invoice limit of its plan (https://api.squidcore.com/v1/integrations/apps/woocommerce/nfe/usage). The read runs in the background, at most every 10 minutes while the SquidCore pages of the WordPress admin are open and shortly after an invoice is authorized, and right away when you click Refresh. Only the access token goes with it. The answer is cached for up to a day.
 * **When an NF-e is authorized and Correios Automático 1.12 or later is active**: the authorized XML of the invoice is downloaded once from https://api.squidcore.com/v1/integrations/apps/woocommerce/orders/{order id}/nfe/xml, and only what the simplified DANFE prints is kept in the order: the access key, the authorization protocol and date, the number, series and issue date, the names, CPF or CNPJ, state registrations and states of the issuer and the recipient, and the total (no address, email or phone). When Correios Automático starts printing the simplified DANFE, the invoices authorized in the last 45 days on orders still to ship are read the same way, once, in the background; a label printed before an invoice was read downloads its XML then. Only the order identifier and the access token go with these downloads. The data is removed when the invoice is cancelled and when the plugin is deleted.
 * **When you ask the AI to fill missing NCM codes**: the order identifier and the IDs of the products to classify are sent. SquidCore classifies those products with the AI provider your organization connected in SquidCore (for example OpenAI or Anthropic), under the SquidCore Privacy Policy.
 
@@ -109,6 +113,7 @@ WhatsApp [Terms of Service](https://www.whatsapp.com/legal/terms-of-service) and
 * WooCommerce 8.0 or later (HPOS and the classic order storage are both supported)
 * A SquidCore account with access to the WooCommerce integration
 * For NF-e: fiscal settings and a digital certificate configured in SquidCore
+* For NFS-e: the NFS-e enabled for your SquidCore account and activated in SquidCore > Settings > NFS-e, with the digital certificate
 
 == Frequently Asked Questions ==
 
@@ -158,6 +163,26 @@ No. Sync and invoice requests run in the background, with automatic retries when
 6. Connecting the store to a SquidCore account
 
 == Changelog ==
+
+= 1.8.0 - 2026-12-17 =
+* Invoices: the store chooses the invoice type, NF-e (products) or NFS-e (services)
+* Invoices: issue, follow, download and cancel the NFS-e of an order, automatically or with "Issue now"
+* Invoices: an order with two valid NFS-e asks you to cancel one of them
+* Invoices: once you cancel one of two valid NFS-e, the order shows the one that stays valid
+* Invoices: either of two valid NFS-e can be cancelled from the invoices page
+* Invoices: an order with an NFS-e from WebmaniaBR does not get a second one automatically
+* Invoices: an order whose invoice was rejected or cancelled gets the invoice type the store issues now
+* Invoices: a rejected or blocked NFS-e tells how to fix it, with a link to the SquidCore screen that fixes it
+* Invoices: the settings show the NFS-e situation in SquidCore and link to SquidCore > Settings > NFS-e
+* Invoices: the order box, orders list and invoices page show the NFS-e and its DANFSe; the dashboard shows the invoice type
+* Invoices: the NFS-e cancellation reason goes to the national issuer
+* Invoices: page cache plugins (LiteSpeed Cache and others) no longer keep the PDF and XML links of the invoice
+* Orders: the order box and the orders list column are now named Invoice, for the NF-e and the NFS-e
+* Orders: the refunded total goes to SquidCore, so the NFS-e of a partially refunded order is issued for the rest
+* Customer: My Account and the order emails show the production NFS-e with its PDF and XML
+* Emails: new "Service invoice available (NFS-e)" email, managed in WooCommerce > Settings > Emails
+* Emails: the NFS-e email is not sent while the order is cancelled or refunded, or has two valid NFS-e
+* Developers: infixs_squidcore_nfse_authorized, infixs_squidcore_nfse_cancelled and infixs_squidcore_nfse_failed actions, and the invoice type in the emission filters
 
 = 1.7.3 - 2026-12-09 =
 * Compatibility: tested with WordPress 7.2 and WooCommerce 11.3.1

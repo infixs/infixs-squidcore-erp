@@ -7,6 +7,7 @@ use Infixs\SquidCore\Http\Controllers\Api\V1\FiscalImportV1Controller;
 use Infixs\SquidCore\Http\Controllers\Api\V1\InvoicesV1Controller;
 use Infixs\SquidCore\Http\Controllers\Api\V1\NcmAiV1Controller;
 use Infixs\SquidCore\Http\Controllers\Api\V1\NcmCoverageV1Controller;
+use Infixs\SquidCore\Http\Controllers\Api\V1\NfseStatusV1Controller;
 use Infixs\SquidCore\Http\Controllers\Api\V1\NoticesV1Controller;
 use Infixs\SquidCore\Http\Controllers\Api\V1\OAuthV1Controller;
 use Infixs\SquidCore\Http\Controllers\Api\V1\OrderInvoiceV1Controller;
@@ -27,6 +28,7 @@ Route::prefix( 'infixs-squidcore/v1' )->guards( [ 'manage_options' ] )->group( f
 
 	Route::get( '/invoices', [ InvoicesV1Controller::class, 'index' ] );
 	Route::get( '/invoices/pending', [ InvoicesV1Controller::class, 'pending' ] );
+	Route::get( '/invoices/nfse-status', [ NfseStatusV1Controller::class, 'show' ] );
 	Route::post( '/invoices/plan-limit/retry', [ PlanLimitV1Controller::class, 'retry' ] );
 	Route::post( '/invoices/usage/refresh', [ PlanLimitV1Controller::class, 'refreshUsage' ] );
 

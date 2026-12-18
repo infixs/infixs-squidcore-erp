@@ -122,7 +122,8 @@ class InvoiceOrderActions {
 	}
 
 	/**
-	 * Orders whose invoice gets a simplified DANFE, in the order they were selected.
+	 * Orders whose invoice gets a simplified DANFE, in the order they were selected: only NF-e, never a service
+	 * invoice (NFS-e).
 	 *
 	 * @param int[] $ids
 	 *
@@ -133,7 +134,7 @@ class InvoiceOrderActions {
 			$order = wc_get_order( $id );
 			$record = $order instanceof \WC_Order ? $this->service->find( $order ) : null;
 
-			return $record !== null && $this->danfe->isEligible( $record );
+			return $record !== null && $record->documentType()->isNfe() && $this->danfe->isEligible( $record );
 		} ) );
 	}
 }

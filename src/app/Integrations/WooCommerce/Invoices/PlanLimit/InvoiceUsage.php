@@ -125,6 +125,8 @@ class InvoiceUsage {
 	public function register(): void {
 		add_action( self::HOOK, [ $this, 'refreshInBackground' ] );
 		add_action( 'infixs_squidcore_invoice_authorized', [ $this, 'refreshSoon' ] );
+		// A production NFS-e counts in the same monthly limit.
+		add_action( 'infixs_squidcore_nfse_authorized', [ $this, 'refreshSoon' ] );
 		add_action( 'infixs_squidcore_invoice_plan_limit_reached', [ $this, 'noteLimitReached' ], 10, 2 );
 		add_action( 'infixs_squidcore_invoice_plan_limit_reached', [ $this, 'refreshSoon' ] );
 		add_action( 'infixs_squidcore_connection_changed', [ $this, 'forget' ] );
