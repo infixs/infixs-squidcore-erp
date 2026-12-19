@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-17T10:55:53+00:00\n"
+"POT-Creation-Date: 2026-12-19T13:14:01+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: infixs-squidcore-erp\n"
@@ -67,20 +67,20 @@ msgstr ""
 
 #: src/app/Admin/Menu.php:31
 #: src/resources/lang/translations.php:124
-#: src/resources/lang/translations.php:641
+#: src/resources/lang/translations.php:644
 msgid "Synchronization"
 msgstr ""
 
 #: src/app/Admin/Menu.php:35
 #: src/resources/lang/translations.php:90
 #: src/resources/lang/translations.php:160
-#: src/resources/lang/translations.php:640
+#: src/resources/lang/translations.php:643
 msgid "Invoices"
 msgstr ""
 
 #: src/app/Admin/Menu.php:39
 #: src/app/Admin/Setup.php:34
-#: src/resources/lang/translations.php:389
+#: src/resources/lang/translations.php:392
 msgid "Settings"
 msgstr ""
 
@@ -141,8 +141,8 @@ msgid "Full DANFE (PDF)"
 msgstr ""
 
 #: src/app/Integrations/CorreiosAutomatico/CorreiosInvoiceBridge.php:466
-#: src/resources/lang/translations.php:173
-#: src/resources/views/admin/invoice-meta-box.php:194
+#: src/resources/lang/translations.php:175
+#: src/resources/views/admin/invoice-meta-box.php:203
 #: src/resources/views/emails/service-invoice-available-plain.php:40
 #: src/resources/views/front/invoice-email-links-plain.php:20
 #: src/resources/views/front/invoice-order-section.php:27
@@ -150,8 +150,8 @@ msgid "XML"
 msgstr ""
 
 #: src/app/Integrations/CorreiosAutomatico/CorreiosInvoiceBridge.php:474
-#: src/resources/lang/translations.php:164
-#: src/resources/views/admin/invoice-meta-box.php:196
+#: src/resources/lang/translations.php:166
+#: src/resources/views/admin/invoice-meta-box.php:205
 msgid "Cancellation XML"
 msgstr ""
 
@@ -275,7 +275,7 @@ msgstr ""
 #: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:94
 #: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceOrderColumn.php:99
 #: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceOrderColumn.php:104
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceDownloadResponder.php:75
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceDownloadResponder.php:80
 #: src/resources/views/front/invoice-email-links-plain.php:17
 #: src/resources/views/front/invoice-email-links.php:18
 #: src/resources/views/front/invoice-order-section.php:23
@@ -286,49 +286,49 @@ msgstr ""
 msgid "The action could not be completed. Try again."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:201
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:204
 #: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceOrderColumn.php:185
-#: src/resources/lang/translations.php:165
+#: src/resources/lang/translations.php:167
 msgid "DANFE"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:218
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:221
 msgid "Simplified DANFE ready: it prints with the Correios labels."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:220
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:223
 msgid "Simplified DANFE being prepared: it prints with the Correios labels once ready."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:222
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:225
 msgid "The simplified DANFE could not be read from the invoice XML. Print the full DANFE instead."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:237
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:240
 msgid "The store now issues NFS-e: this order will get a service invoice (NFS-e), not an NF-e. Continue?"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:238
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:241
 msgid "The store now issues NF-e: this order will get a product invoice (NF-e), not an NFS-e. Continue?"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:242
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:245
 #: src/resources/lang/translations.php:154
 msgid "A new invoice will be issued for this order. Continue?"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:248
-#: src/resources/lang/translations.php:170
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:251
+#: src/resources/lang/translations.php:172
 msgid "Issue a new invoice"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:252
-#: src/resources/lang/translations.php:171
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:255
+#: src/resources/lang/translations.php:173
 msgid "Try again"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:255
-#: src/resources/lang/translations.php:167
+#: src/app/Integrations/WooCommerce/Invoices/Admin/InvoiceMetaBox.php:258
+#: src/resources/lang/translations.php:169
 msgid "Issue now"
 msgstr ""
 
@@ -388,21 +388,21 @@ msgstr ""
 msgid "Thanks for shopping with us."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Front/InvoiceCustomerDownload.php:54
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceApi.php:173
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceDownloadResponder.php:98
+#: src/app/Integrations/WooCommerce/Invoices/Front/InvoiceCustomerDownload.php:58
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceApi.php:174
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceDownloadResponder.php:103
 msgid "Unknown invoice file."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Front/InvoiceCustomerDownload.php:61
+#: src/app/Integrations/WooCommerce/Invoices/Front/InvoiceCustomerDownload.php:65
 msgid "This invoice link is not valid."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/Front/InvoiceCustomerDownload.php:65
+#: src/app/Integrations/WooCommerce/Invoices/Front/InvoiceCustomerDownload.php:69
 msgid "The invoice of this order is not available."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceDownloadResponder.php:112
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceDownloadResponder.php:117
 msgid "SquidCore returned an unexpected file. Try again in a few minutes."
 msgstr ""
 
@@ -435,57 +435,57 @@ msgid "Automatic invoice skipped: the automatic emission was turned off."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:19
-#: src/resources/lang/translations.php:251
+#: src/resources/lang/translations.php:254
 msgid "Scheduled"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:21
-#: src/resources/lang/translations.php:246
+#: src/resources/lang/translations.php:249
 msgid "Sending"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:23
-#: src/resources/lang/translations.php:250
+#: src/resources/lang/translations.php:253
 msgid "Processing"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:25
-#: src/resources/lang/translations.php:242
+#: src/resources/lang/translations.php:245
 msgid "Authorized"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:27
-#: src/resources/lang/translations.php:243
+#: src/resources/lang/translations.php:246
 msgid "Pending items"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:29
-#: src/resources/lang/translations.php:247
+#: src/resources/lang/translations.php:250
 msgid "Rejected"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:31
-#: src/resources/lang/translations.php:245
+#: src/resources/lang/translations.php:248
 msgid "Denied"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:33
-#: src/resources/lang/translations.php:248
+#: src/resources/lang/translations.php:251
 msgid "Failed"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:35
-#: src/resources/lang/translations.php:244
+#: src/resources/lang/translations.php:247
 msgid "Cancelled"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:37
-#: src/resources/lang/translations.php:252
+#: src/resources/lang/translations.php:255
 msgid "Not issued"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:40
-#: src/resources/lang/translations.php:249
+#: src/resources/lang/translations.php:252
 msgid "No invoice"
 msgstr ""
 
@@ -526,7 +526,7 @@ msgid "NF-e number %1$s, series %2$s"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:98
-#: src/resources/lang/translations.php:166
+#: src/resources/lang/translations.php:168
 msgid "Invoice PDF (DANFSe)"
 msgstr ""
 
@@ -551,12 +551,12 @@ msgid "SEFAZ is taking longer than usual. Click \"Refresh\" to check again."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:134
-#: src/resources/lang/translations.php:182
+#: src/resources/lang/translations.php:184
 msgid "Reason for the cancellation (sent to the national issuer)"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:135
-#: src/resources/lang/translations.php:181
+#: src/resources/lang/translations.php:183
 msgid "Reason for the cancellation (sent to SEFAZ)"
 msgstr ""
 
@@ -571,7 +571,7 @@ msgid "Can be cancelled within the cancellation window of the municipality."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:155
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:513
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:515
 #: src/app/Support/ApiErrorMessage.php:358
 #: src/app/Support/ApiErrorMessage.php:362
 msgid "The cancellation window of the municipality for this NFS-e has ended. Outside it, the correction is made with the city hall."
@@ -620,7 +620,7 @@ msgid "This order has two valid service invoices (NFS-e): the national issuer au
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:244
-#: src/resources/lang/translations.php:220
+#: src/resources/lang/translations.php:223
 msgid "The AI could not suggest an NCM for the products. Fill it in SquidCore and try again."
 msgstr ""
 
@@ -633,7 +633,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:255
-#: src/resources/lang/translations.php:221
+#: src/resources/lang/translations.php:224
 msgid "The invoice was requested again."
 msgstr ""
 
@@ -646,9 +646,9 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceLabels.php:293
-#: src/resources/lang/translations.php:307
-#: src/resources/lang/translations.php:441
-#: src/resources/lang/translations.php:468
+#: src/resources/lang/translations.php:310
+#: src/resources/lang/translations.php:444
+#: src/resources/lang/translations.php:471
 msgid "Product"
 msgstr ""
 
@@ -724,32 +724,38 @@ msgstr ""
 msgid "service invoice (NFS-e) sent, waiting for the national issuer."
 msgstr ""
 
+#. translators: 1: invoice number, 2: access key.
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:89
+#, php-format
+msgid "service invoice (NFS-e) number %1$s authorized. Access key: %2$s."
+msgstr ""
+
 #. translators: 1: invoice number, 2: verification code, 3: access key.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:88
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:93
 #, php-format
 msgid "service invoice (NFS-e) number %1$s authorized. Verification code: %2$s. Access key: %3$s."
 msgstr ""
 
 #. translators: %s: message returned by the national issuer.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:92
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:99
 #, php-format
 msgid "the service invoice (NFS-e) was rejected. %s"
 msgstr ""
 
 #. translators: %s: message returned by the national issuer.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:98
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:105
 #, php-format
 msgid "the service invoice (NFS-e) was denied by the national issuer. %s"
 msgstr ""
 
 #. translators: %s: invoice number.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:103
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:110
 #, php-format
 msgid "service invoice (NFS-e) number %s cancelled."
 msgstr ""
 
 #. translators: 1: message returned by the national issuer, 2: code of the official rule, e.g. "E0207".
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:116
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceNotes.php:123
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
@@ -763,14 +769,14 @@ msgid "Automatic invoice skipped: the order was refunded."
 msgstr ""
 
 #. translators: %s: code of the pending item, e.g. "woo_order.item_zero_price".
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceRecord.php:792
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceRecord.php:831
 #, php-format
 msgid "SquidCore reported a pending item (%s). Check the order in SquidCore."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:266
 #: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:380
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:495
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:497
 msgid "The invoice of this order is being updated. Wait a moment and refresh."
 msgstr ""
 
@@ -787,53 +793,53 @@ msgid "The invoice of this order changed meanwhile. Refresh to see it as it is n
 msgstr ""
 
 #. translators: 1: minimum length, 2: maximum length.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:489
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:491
 #, php-format
 msgid "The cancellation reason must have between %1$d and %2$d characters."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:506
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:508
 msgid "Only an authorized invoice can be cancelled."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:514
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:516
 #: src/app/Support/ApiErrorMessage.php:122
 msgid "The 24-hour cancellation window has ended. Issue a return invoice (NF-e de devolução) in SquidCore."
 msgstr ""
 
 #. translators: %s: cancellation reason.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:527
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:560
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:529
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:562
 #, php-format
 msgid "Reason: %s"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:547
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:549
 msgid "Only the invoice of the order can be cancelled. Refresh to see it as it is now."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:865
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:867
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitRetry.php:151
 msgid "SquidCore is not connected. Connect the store in the plugin settings and try again."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:871
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:873
 #: src/app/Support/ApiErrorMessage.php:112
 msgid "SquidCore is not accepting orders from this store. Enable receiving orders in the WooCommerce integration in SquidCore and try again."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:906
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:908
 msgid "SquidCore did not return the invoice. Refresh to check it."
 msgstr ""
 
 #. translators: 1: error message, 2: date and time of the next attempt.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:967
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:972
 #, php-format
 msgid "SquidCore: the invoice could not be issued now (%1$s). New attempt on %2$s."
 msgstr ""
 
 #. translators: %s: error message.
-#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:1107
+#: src/app/Integrations/WooCommerce/Invoices/InvoiceService.php:1113
 #, php-format
 msgid "SquidCore: the invoice was not issued. %s"
 msgstr ""
@@ -850,19 +856,15 @@ msgstr ""
 msgid "Choose one of these delays (hours): %s."
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:61
+#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:56
 msgid "Open the NFS-e settings in SquidCore"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:66
+#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:61
 msgid "Open the company settings in SquidCore"
 msgstr ""
 
-#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:71
-msgid "Fix it in the billing details of the order, then try again."
-msgstr ""
-
-#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:101
+#: src/app/Integrations/WooCommerce/Invoices/NfseFixAdvice.php:94
 msgid "How to fix this NFS-e"
 msgstr ""
 
@@ -883,17 +885,17 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:57
-#: src/resources/lang/translations.php:372
+#: src/resources/lang/translations.php:375
 msgid "Issue the pending invoices now, all at once."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:59
-#: src/resources/lang/translations.php:373
+#: src/resources/lang/translations.php:376
 msgid "Your plan has invoices for some of these orders: issue the pending invoices now, and change your plan for the rest."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:62
-#: src/resources/lang/translations.php:371
+#: src/resources/lang/translations.php:374
 msgid "After changing your plan, issue the pending invoices all at once."
 msgstr ""
 
@@ -904,17 +906,17 @@ msgid "Issuing the pending invoices in the background: %1$s of %2$s."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:92
-#: src/resources/lang/translations.php:382
+#: src/resources/lang/translations.php:385
 msgid "The plan limit is still reached, so the emission paused. Once you change your plan, try again."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:94
-#: src/resources/lang/translations.php:381
+#: src/resources/lang/translations.php:384
 msgid "The emission paused because SquidCore refused the invoices of your account. Check your subscription and your plan in SquidCore, then try again."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:96
-#: src/resources/lang/translations.php:383
+#: src/resources/lang/translations.php:386
 msgid "The emission paused because SquidCore did not answer. Try again in a few minutes."
 msgstr ""
 
@@ -935,12 +937,12 @@ msgid "The invoice pending for the plan limit will not be issued: the payment of
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:119
-#: src/resources/lang/translations.php:380
+#: src/resources/lang/translations.php:383
 msgid "See plans in SquidCore"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/PlanLimit/PlanLimitLabels.php:123
-#: src/resources/lang/translations.php:370
+#: src/resources/lang/translations.php:373
 msgid "Issue the pending invoices"
 msgstr ""
 
@@ -1038,7 +1040,7 @@ msgid "Then click \"Try again\" on each invoice below."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Invoices/SefazRejectionAdvice.php:148
-#: src/resources/lang/translations.php:358
+#: src/resources/lang/translations.php:361
 msgid "Adjust numbering in SquidCore"
 msgstr ""
 
@@ -1049,12 +1051,12 @@ msgid "F Y"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:131
-#: src/resources/lang/translations.php:354
+#: src/resources/lang/translations.php:357
 msgid "Make the most of the NCM codes you already saved in WebmaniaBR"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:133
-#: src/resources/lang/translations.php:353
+#: src/resources/lang/translations.php:356
 msgid "We found NCM codes of your products in WebmaniaBR. Bring them to SquidCore in a few clicks."
 msgstr ""
 
@@ -1067,7 +1069,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:144
-#: src/resources/lang/translations.php:350
+#: src/resources/lang/translations.php:353
 msgid "See what can be imported"
 msgstr ""
 
@@ -1076,17 +1078,17 @@ msgid "Remind me in 7 days"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:149
-#: src/resources/lang/translations.php:347
+#: src/resources/lang/translations.php:350
 msgid "One invoice per order"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:150
-#: src/resources/lang/translations.php:346
+#: src/resources/lang/translations.php:349
 msgid "To keep one invoice per order, leave the automatic emission on in SquidCore only."
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:151
-#: src/resources/lang/translations.php:345
+#: src/resources/lang/translations.php:348
 msgid "Open WebmaniaBR settings"
 msgstr ""
 
@@ -1103,7 +1105,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/app/Integrations/WooCommerce/Products/FiscalImport/FiscalImportNotice.php:162
-#: src/resources/lang/translations.php:340
+#: src/resources/lang/translations.php:343
 msgid "See summary"
 msgstr ""
 
@@ -1184,7 +1186,7 @@ msgid "The product could not be sent to SquidCore: %s"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/NcmAi/NcmAiFillBulkAction.php:77
-#: src/resources/views/admin/invoice-meta-box.php:190
+#: src/resources/views/admin/invoice-meta-box.php:199
 msgid "Fill NCM with AI"
 msgstr ""
 
@@ -1305,7 +1307,7 @@ msgid "The product could not be sent to SquidCore, so the AI cannot read it: %s"
 msgstr ""
 
 #: src/app/Integrations/WooCommerce/Products/ProductNcmField.php:119
-#: src/resources/lang/translations.php:306
+#: src/resources/lang/translations.php:309
 msgid "NCM"
 msgstr ""
 
@@ -1396,29 +1398,29 @@ msgid "Connect with SquidCore or fill in the access token before testing."
 msgstr ""
 
 #. translators: %s: why the request to SquidCore failed.
-#: src/app/Services/ConnectionService.php:402
+#: src/app/Services/ConnectionService.php:408
 #, php-format
 msgid "The store was disconnected, but SquidCore could not be told (%s). Revoke the access of \"SquidCore para WooCommerce\" in SquidCore, under Settings › Connected apps."
 msgstr ""
 
-#: src/app/Services/ConnectionService.php:478
+#: src/app/Services/ConnectionService.php:504
 msgid "The SquidCore API address changed since the store was connected. Connect with SquidCore again."
 msgstr ""
 
-#: src/app/Services/ConnectionService.php:483
+#: src/app/Services/ConnectionService.php:509
 msgid "The SquidCore API address changed since the last check. Test the connection again."
 msgstr ""
 
-#: src/app/Services/ConnectionService.php:550
+#: src/app/Services/ConnectionService.php:576
 msgid "Connection established successfully."
 msgstr ""
 
-#: src/app/Services/ConnectionService.php:552
+#: src/app/Services/ConnectionService.php:578
 msgid "The SquidCore API did not confirm the connection."
 msgstr ""
 
 #: src/app/Services/OAuthConnectService.php:234
-#: src/resources/lang/translations.php:400
+#: src/resources/lang/translations.php:403
 msgid "The connection request expired or was already used. Click Connect with SquidCore again."
 msgstr ""
 
@@ -1431,7 +1433,7 @@ msgid "The answer did not come from the SquidCore server the connection was star
 msgstr ""
 
 #: src/app/Services/OAuthConnectService.php:256
-#: src/resources/lang/translations.php:399
+#: src/resources/lang/translations.php:402
 msgid "The authorization was cancelled in SquidCore, so the store was not connected."
 msgstr ""
 
@@ -1472,7 +1474,7 @@ msgid "Store connected to SquidCore: %s."
 msgstr ""
 
 #: src/app/Services/OAuthConnectService.php:376
-#: src/resources/lang/translations.php:398
+#: src/resources/lang/translations.php:401
 msgid "Store connected to SquidCore."
 msgstr ""
 
@@ -1667,7 +1669,7 @@ msgid "The NFS-e is unavailable at the moment. Try again later."
 msgstr ""
 
 #: src/app/Support/ApiErrorMessage.php:335
-#: src/resources/lang/translations.php:623
+#: src/resources/lang/translations.php:626
 msgid "The NFS-e is not enabled for your SquidCore account. Talk to the SquidCore support to enable it."
 msgstr ""
 
@@ -1817,7 +1819,7 @@ msgid "OK"
 msgstr ""
 
 #: src/resources/lang/translations.php:15
-#: src/resources/views/admin/invoice-meta-box.php:203
+#: src/resources/views/admin/invoice-meta-box.php:212
 msgid "Refresh"
 msgstr ""
 
@@ -1910,7 +1912,7 @@ msgid "Test connection"
 msgstr ""
 
 #: src/resources/lang/translations.php:43
-#: src/resources/lang/translations.php:638
+#: src/resources/lang/translations.php:641
 msgid "Connection"
 msgstr ""
 
@@ -2065,13 +2067,13 @@ msgid "Authorized (30 days)"
 msgstr ""
 
 #: src/resources/lang/translations.php:87
-#: src/resources/lang/translations.php:579
+#: src/resources/lang/translations.php:582
 msgid "Automatic emission"
 msgstr ""
 
 #: src/resources/lang/translations.php:88
-#: src/resources/lang/translations.php:206
-#: src/resources/lang/translations.php:589
+#: src/resources/lang/translations.php:209
+#: src/resources/lang/translations.php:592
 msgid "Invoice type"
 msgstr ""
 
@@ -2084,7 +2086,7 @@ msgid "View invoices"
 msgstr ""
 
 #: src/resources/lang/translations.php:92
-#: src/resources/lang/translations.php:232
+#: src/resources/lang/translations.php:235
 msgid "Waiting for you"
 msgstr ""
 
@@ -2165,12 +2167,12 @@ msgid "No send recorded yet"
 msgstr ""
 
 #: src/resources/lang/translations.php:117
-#: src/resources/lang/translations.php:635
+#: src/resources/lang/translations.php:638
 msgid "Sync options"
 msgstr ""
 
 #: src/resources/lang/translations.php:118
-#: src/resources/lang/translations.php:632
+#: src/resources/lang/translations.php:635
 msgid "Orders"
 msgstr ""
 
@@ -2255,7 +2257,7 @@ msgid "Product updated"
 msgstr ""
 
 #: src/resources/lang/translations.php:146
-#: src/resources/views/admin/invoice-meta-box.php:178
+#: src/resources/views/admin/invoice-meta-box.php:187
 msgid "Tip: connect OpenAI or Claude in SquidCore to fill the missing NCM with AI."
 msgstr ""
 
@@ -2280,7 +2282,7 @@ msgid "No invoice matches the filters."
 msgstr ""
 
 #: src/resources/lang/translations.php:152
-#: src/resources/lang/translations.php:287
+#: src/resources/lang/translations.php:290
 msgid "Fill with AI"
 msgstr ""
 
@@ -2305,1368 +2307,1382 @@ msgid "Invoice settings"
 msgstr ""
 
 #: src/resources/lang/translations.php:161
-msgid "WooCommerce is not active. Invoices are issued for WooCommerce orders."
+msgid "Unidentified"
+msgstr ""
+
+#: src/resources/lang/translations.php:162
+#: src/resources/views/admin/invoice-meta-box.php:125
+msgid "Emission warnings:"
 msgstr ""
 
 #: src/resources/lang/translations.php:163
-#: src/resources/lang/translations.php:177
-#: src/resources/lang/translations.php:183
-#: src/resources/views/admin/invoice-meta-box.php:206
-#: src/resources/views/admin/invoice-meta-box.php:224
+msgid "WooCommerce is not active. Invoices are issued for WooCommerce orders."
+msgstr ""
+
+#: src/resources/lang/translations.php:165
+#: src/resources/lang/translations.php:179
+#: src/resources/lang/translations.php:185
+#: src/resources/views/admin/invoice-meta-box.php:215
+#: src/resources/views/admin/invoice-meta-box.php:233
 msgid "Cancel invoice"
 msgstr ""
 
-#: src/resources/lang/translations.php:168
+#: src/resources/lang/translations.php:170
 msgid "Ignore"
 msgstr ""
 
-#: src/resources/lang/translations.php:169
+#: src/resources/lang/translations.php:171
 msgid "Invoice actions"
 msgstr ""
 
-#: src/resources/lang/translations.php:172
+#: src/resources/lang/translations.php:174
 msgid "View order"
 msgstr ""
 
-#: src/resources/lang/translations.php:176
-#: src/resources/lang/translations.php:473
-#: src/resources/views/admin/invoice-meta-box.php:225
+#: src/resources/lang/translations.php:178
+#: src/resources/lang/translations.php:476
+#: src/resources/views/admin/invoice-meta-box.php:234
 msgid "Back"
 msgstr ""
 
-#: src/resources/lang/translations.php:178
+#: src/resources/lang/translations.php:180
 msgid "Invoice {number} of order #{order}. SEFAZ accepts the cancellation up to 24 hours after the authorization."
 msgstr ""
 
-#: src/resources/lang/translations.php:179
+#: src/resources/lang/translations.php:181
 msgid "NFS-e {number} of order #{order}. The national issuer accepts the cancellation within the cancellation window of the municipality."
 msgstr ""
 
-#: src/resources/lang/translations.php:180
+#: src/resources/lang/translations.php:182
 msgid "At least {count} characters."
 msgstr ""
 
-#: src/resources/lang/translations.php:186
+#: src/resources/lang/translations.php:188
 msgid "Actions"
 msgstr ""
 
-#: src/resources/lang/translations.php:187
+#: src/resources/lang/translations.php:189
+#: src/resources/views/admin/invoice-meta-box.php:107
 msgid "Authorized on"
 msgstr ""
 
-#: src/resources/lang/translations.php:188
-#: src/resources/lang/translations.php:585
+#: src/resources/lang/translations.php:190
+#: src/resources/lang/translations.php:588
 msgid "Customer"
 msgstr ""
 
-#: src/resources/lang/translations.php:189
-msgid "No. / Series"
-msgstr ""
-
-#: src/resources/lang/translations.php:190
-msgid "No."
-msgstr ""
-
 #: src/resources/lang/translations.php:191
-msgid "Order"
+msgid "Issued on"
 msgstr ""
 
 #: src/resources/lang/translations.php:192
-#: src/resources/lang/translations.php:209
-#: src/resources/lang/translations.php:407
-msgid "Status"
+msgid "No. / Series"
 msgstr ""
 
 #: src/resources/lang/translations.php:193
-msgid "Amount"
+msgid "No."
+msgstr ""
+
+#: src/resources/lang/translations.php:194
+msgid "Order"
+msgstr ""
+
+#: src/resources/lang/translations.php:195
+#: src/resources/lang/translations.php:212
+#: src/resources/lang/translations.php:410
+msgid "Status"
 msgstr ""
 
 #: src/resources/lang/translations.php:196
+msgid "Amount"
+msgstr ""
+
+#: src/resources/lang/translations.php:199
 msgid "{hours} hours after the payment"
 msgstr ""
 
-#: src/resources/lang/translations.php:197
+#: src/resources/lang/translations.php:200
 msgid "Immediately"
 msgstr ""
 
-#: src/resources/lang/translations.php:198
+#: src/resources/lang/translations.php:201
 msgid "1 hour after the payment"
 msgstr ""
 
-#: src/resources/lang/translations.php:201
+#: src/resources/lang/translations.php:204
 msgid "NF-e"
 msgstr ""
 
-#: src/resources/lang/translations.php:202
+#: src/resources/lang/translations.php:205
 msgid "NFS-e"
 msgstr ""
 
-#: src/resources/lang/translations.php:205
+#: src/resources/lang/translations.php:208
 msgid "All statuses"
 msgstr ""
 
-#: src/resources/lang/translations.php:207
+#: src/resources/lang/translations.php:210
 msgid "Number, customer or order"
 msgstr ""
 
-#: src/resources/lang/translations.php:208
+#: src/resources/lang/translations.php:211
 msgid "Search"
 msgstr ""
 
-#: src/resources/lang/translations.php:212
+#: src/resources/lang/translations.php:215
 msgid "SquidCore will not issue the invoice of this order, and the order leaves this list. If you change your mind, issue it later with \"Issue now\" in the invoice box of the order."
 msgstr ""
 
-#: src/resources/lang/translations.php:213
+#: src/resources/lang/translations.php:216
 msgid "Ignore the invoice of order #{number}?"
 msgstr ""
 
-#: src/resources/lang/translations.php:216
+#: src/resources/lang/translations.php:219
 msgid "{count} products are still without NCM: fill them in SquidCore, then click \"Try again\"."
 msgstr ""
 
-#: src/resources/lang/translations.php:217
+#: src/resources/lang/translations.php:220
 msgid "1 product is still without NCM: fill it in SquidCore, then click \"Try again\"."
 msgstr ""
 
-#: src/resources/lang/translations.php:218
+#: src/resources/lang/translations.php:221
 msgid "NCM filled by AI for {count} products. Review them in SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:219
+#: src/resources/lang/translations.php:222
 msgid "NCM filled by AI for 1 product. Review it in SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:224
+#: src/resources/lang/translations.php:227
 msgid "Series {series}: no. {numbers}"
 msgstr ""
 
-#: src/resources/lang/translations.php:225
+#: src/resources/lang/translations.php:228
 msgid "{count} NF-e were rejected because of the numbering"
 msgstr ""
 
-#: src/resources/lang/translations.php:226
+#: src/resources/lang/translations.php:229
 msgid "1 NF-e was rejected because of the numbering"
 msgstr ""
 
-#: src/resources/lang/translations.php:229
+#: src/resources/lang/translations.php:232
 msgid "No invoice needs your attention."
 msgstr ""
 
-#: src/resources/lang/translations.php:230
+#: src/resources/lang/translations.php:233
 msgid "Could not load the invoices waiting for you."
 msgstr ""
 
-#: src/resources/lang/translations.php:231
+#: src/resources/lang/translations.php:234
 msgid "Order of {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:235
+#: src/resources/lang/translations.php:238
 msgid "Authorized on {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:236
+#: src/resources/lang/translations.php:239
 msgid "Pending items since {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:237
+#: src/resources/lang/translations.php:240
 msgid "Denied on {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:238
+#: src/resources/lang/translations.php:241
 msgid "Rejected on {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:239
+#: src/resources/lang/translations.php:242
 msgid "Failed on {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:255
+#: src/resources/lang/translations.php:258
 msgid "Invoice {number} authorized."
 msgstr ""
 
-#: src/resources/lang/translations.php:256
+#: src/resources/lang/translations.php:259
 msgid "The invoice was not issued: fix the pending items and try again."
 msgstr ""
 
-#: src/resources/lang/translations.php:257
+#: src/resources/lang/translations.php:260
 msgid "Invoice {number} cancelled."
 msgstr ""
 
-#: src/resources/lang/translations.php:258
+#: src/resources/lang/translations.php:261
 msgid "The invoice was not issued."
 msgstr ""
 
-#: src/resources/lang/translations.php:259
+#: src/resources/lang/translations.php:262
 msgid "Order #{number} left the list. To issue its invoice later, use the invoice box of the order."
 msgstr ""
 
-#: src/resources/lang/translations.php:260
+#: src/resources/lang/translations.php:263
 msgid "Invoice sent. SEFAZ may take a few minutes to authorize it."
 msgstr ""
 
-#: src/resources/lang/translations.php:261
+#: src/resources/lang/translations.php:264
 msgid "NFS-e sent. The national issuer may take a few minutes to authorize it."
 msgstr ""
 
-#: src/resources/lang/translations.php:264
+#: src/resources/lang/translations.php:267
 msgid "Invoices this month: {used} of {limit}"
 msgstr ""
 
-#: src/resources/lang/translations.php:265
+#: src/resources/lang/translations.php:268
 msgid "{count} invoices left in this month's plan"
 msgstr ""
 
-#: src/resources/lang/translations.php:266
+#: src/resources/lang/translations.php:269
 msgid "1 invoice left in this month's plan"
 msgstr ""
 
-#: src/resources/lang/translations.php:267
+#: src/resources/lang/translations.php:270
 msgid "You used all the invoices of this month's plan. See the plans to issue more."
 msgstr ""
 
-#: src/resources/lang/translations.php:271
-#: src/resources/views/admin/invoice-meta-box.php:180
+#: src/resources/lang/translations.php:274
+#: src/resources/views/admin/invoice-meta-box.php:189
 msgid "Connect an AI in SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:272
+#: src/resources/lang/translations.php:275
 msgid "Turn on automatic AI filling"
 msgstr ""
 
-#: src/resources/lang/translations.php:273
+#: src/resources/lang/translations.php:276
 msgid "SquidCore fills the missing NCM with AI when issuing."
 msgstr ""
 
-#: src/resources/lang/translations.php:276
+#: src/resources/lang/translations.php:279
 msgid "The filling stopped at product {processed} of {total}."
 msgstr ""
 
-#: src/resources/lang/translations.php:277
+#: src/resources/lang/translations.php:280
 msgid "{count} products got an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:278
+#: src/resources/lang/translations.php:281
 msgid "1 product got an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:279
+#: src/resources/lang/translations.php:282
 msgid "You can leave this screen: the filling goes on in the background."
 msgstr ""
 
-#: src/resources/lang/translations.php:280
+#: src/resources/lang/translations.php:283
 msgid "No product is without NCM now."
 msgstr ""
 
-#: src/resources/lang/translations.php:281
+#: src/resources/lang/translations.php:284
 msgid "{count} were not filled."
 msgstr ""
 
-#: src/resources/lang/translations.php:282
+#: src/resources/lang/translations.php:285
 msgid "1 was not filled."
 msgstr ""
 
-#: src/resources/lang/translations.php:283
+#: src/resources/lang/translations.php:286
 msgid "Filling with AI… {processed} of {total} products"
 msgstr ""
 
-#: src/resources/lang/translations.php:284
+#: src/resources/lang/translations.php:287
 msgid "AI filling progress"
 msgstr ""
 
-#: src/resources/lang/translations.php:285
-#: src/resources/lang/translations.php:552
+#: src/resources/lang/translations.php:288
+#: src/resources/lang/translations.php:555
 msgid "Continue"
 msgstr ""
 
-#: src/resources/lang/translations.php:286
+#: src/resources/lang/translations.php:289
 msgid "Review the result"
 msgstr ""
 
-#: src/resources/lang/translations.php:288
-#: src/resources/lang/translations.php:503
+#: src/resources/lang/translations.php:291
+#: src/resources/lang/translations.php:506
 msgid "Stop"
 msgstr ""
 
-#: src/resources/lang/translations.php:289
+#: src/resources/lang/translations.php:292
 msgid "Stopped at product {processed} of {total}."
 msgstr ""
 
-#: src/resources/lang/translations.php:291
+#: src/resources/lang/translations.php:294
 msgid "High"
 msgstr ""
 
-#: src/resources/lang/translations.php:292
+#: src/resources/lang/translations.php:295
 msgid "Low"
 msgstr ""
 
-#: src/resources/lang/translations.php:293
+#: src/resources/lang/translations.php:296
 msgid "Medium"
 msgstr ""
 
-#: src/resources/lang/translations.php:296
+#: src/resources/lang/translations.php:299
 msgid "The AI will be asked for the NCM of the {count} products without NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:297
+#: src/resources/lang/translations.php:300
 msgid "The AI will be asked for the NCM of the product without NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:298
+#: src/resources/lang/translations.php:301
 msgid "SquidCore asks the AI connected to your organization (OpenAI or Claude), and the queries are charged on the API key of your store. Each NCM it finds is saved on the product, here and in SquidCore: review them afterwards."
 msgstr ""
 
-#: src/resources/lang/translations.php:299
+#: src/resources/lang/translations.php:302
 msgid "Fill the NCM with AI?"
 msgstr ""
 
-#: src/resources/lang/translations.php:302
+#: src/resources/lang/translations.php:305
 msgid "Confidence"
 msgstr ""
 
-#: src/resources/lang/translations.php:303
-#: src/resources/lang/translations.php:439
+#: src/resources/lang/translations.php:306
+#: src/resources/lang/translations.php:442
 msgid "Edit product"
 msgstr ""
 
-#: src/resources/lang/translations.php:304
-#: src/resources/lang/translations.php:440
+#: src/resources/lang/translations.php:307
+#: src/resources/lang/translations.php:443
 msgid "Nothing here."
 msgstr ""
 
-#: src/resources/lang/translations.php:305
+#: src/resources/lang/translations.php:308
 msgid "The NCM SquidCore already had"
 msgstr ""
 
-#: src/resources/lang/translations.php:308
-#: src/resources/lang/translations.php:442
+#: src/resources/lang/translations.php:311
+#: src/resources/lang/translations.php:445
 msgid "Why"
 msgstr ""
 
-#: src/resources/lang/translations.php:309
-#: src/resources/lang/translations.php:443
+#: src/resources/lang/translations.php:312
+#: src/resources/lang/translations.php:446
 msgid "Showing the first {count}."
 msgstr ""
 
-#: src/resources/lang/translations.php:312
+#: src/resources/lang/translations.php:315
 msgid "Each NCM was saved on the product, here and in SquidCore. Check the ones with low confidence and fix the product when needed."
 msgstr ""
 
-#: src/resources/lang/translations.php:313
+#: src/resources/lang/translations.php:316
 msgid "List"
 msgstr ""
 
-#: src/resources/lang/translations.php:314
+#: src/resources/lang/translations.php:317
 msgid "Not filled ({count})"
 msgstr ""
 
-#: src/resources/lang/translations.php:315
+#: src/resources/lang/translations.php:318
 msgid "With NCM ({count})"
 msgstr ""
 
-#: src/resources/lang/translations.php:316
+#: src/resources/lang/translations.php:319
 msgid "NCM filled by AI"
 msgstr ""
 
-#: src/resources/lang/translations.php:320
+#: src/resources/lang/translations.php:323
 msgid "All your products have an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:321
+#: src/resources/lang/translations.php:324
 msgid "Counted {when}"
 msgstr ""
 
-#: src/resources/lang/translations.php:322
+#: src/resources/lang/translations.php:325
 msgid "Counting your products…"
 msgstr ""
 
-#: src/resources/lang/translations.php:323
+#: src/resources/lang/translations.php:326
 msgid "Import from WebmaniaBR"
 msgstr ""
 
-#: src/resources/lang/translations.php:324
+#: src/resources/lang/translations.php:327
 msgid "{count} without NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:325
+#: src/resources/lang/translations.php:328
 msgid "1 without NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:326
+#: src/resources/lang/translations.php:329
 msgid "Not counted yet."
 msgstr ""
 
-#: src/resources/lang/translations.php:327
+#: src/resources/lang/translations.php:330
 msgid "{with} of {total} with NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:328
+#: src/resources/lang/translations.php:331
 msgid "Product NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:329
+#: src/resources/lang/translations.php:332
 msgid "See products without NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:332
+#: src/resources/lang/translations.php:335
 msgid "Dismiss notice"
 msgstr ""
 
-#: src/resources/lang/translations.php:333
+#: src/resources/lang/translations.php:336
 msgid "Next notice"
 msgstr ""
 
-#: src/resources/lang/translations.php:334
+#: src/resources/lang/translations.php:337
 msgid "{current} of {total}"
 msgstr ""
 
-#: src/resources/lang/translations.php:335
+#: src/resources/lang/translations.php:338
 msgid "Previous notice"
 msgstr ""
 
-#: src/resources/lang/translations.php:336
+#: src/resources/lang/translations.php:339
 msgid "Importing NCM… {processed} of {total} products."
 msgstr ""
 
-#: src/resources/lang/translations.php:337
+#: src/resources/lang/translations.php:340
 msgid "Follow"
 msgstr ""
 
-#: src/resources/lang/translations.php:338
+#: src/resources/lang/translations.php:341
 msgid "Not now"
 msgstr ""
 
-#: src/resources/lang/translations.php:341
+#: src/resources/lang/translations.php:344
 msgid "Import finished: {count} products now have an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:342
+#: src/resources/lang/translations.php:345
 msgid "Import finished: 1 product now has an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:351
+#: src/resources/lang/translations.php:354
 msgid "{count} products can get these NCM codes in a few clicks, so you issue invoices without typing them again."
 msgstr ""
 
-#: src/resources/lang/translations.php:352
+#: src/resources/lang/translations.php:355
 msgid "1 product can get this NCM in a few clicks, so you issue invoices without typing it again."
 msgstr ""
 
-#: src/resources/lang/translations.php:359
+#: src/resources/lang/translations.php:362
 msgid "CNPJ {cnpj}"
 msgstr ""
 
-#: src/resources/lang/translations.php:360
+#: src/resources/lang/translations.php:363
 msgid "Check it in the Webmania panel before adjusting."
 msgstr ""
 
-#: src/resources/lang/translations.php:361
+#: src/resources/lang/translations.php:364
 msgid "Continue the numbering where WebmaniaBR stopped: last NF-e no. {last}, series {series}. In SquidCore, the next one in series {series} is no. {next}."
 msgstr ""
 
-#: src/resources/lang/translations.php:362
+#: src/resources/lang/translations.php:365
 msgid "Probably test invoices (homologation)."
 msgstr ""
 
-#: src/resources/lang/translations.php:363
+#: src/resources/lang/translations.php:366
 msgid "Could not check the numbering in SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:364
+#: src/resources/lang/translations.php:367
 msgid "Continue the numbering where WebmaniaBR stopped: last NF-e no. {last}, series {series}. Series {series} is not set up in SquidCore yet: the first NF-e would go out as no. 1."
 msgstr ""
 
-#: src/resources/lang/translations.php:365
+#: src/resources/lang/translations.php:368
 msgid "Last WebmaniaBR NF-e: no. {last}, series {series}. When you connect, continue the numbering from {next}."
 msgstr ""
 
-#: src/resources/lang/translations.php:366
+#: src/resources/lang/translations.php:369
 msgid "SquidCore numbering is already past the last WebmaniaBR NF-e."
 msgstr ""
 
-#: src/resources/lang/translations.php:367
+#: src/resources/lang/translations.php:370
 msgid "Continue the invoice numbering"
 msgstr ""
 
-#: src/resources/lang/translations.php:374
+#: src/resources/lang/translations.php:377
 msgid "The invoice limit of your plan was reached: {count} orders are without an invoice."
 msgstr ""
 
-#: src/resources/lang/translations.php:375
+#: src/resources/lang/translations.php:378
 msgid "The invoice limit of your plan was reached: 1 order is without an invoice."
 msgstr ""
 
-#: src/resources/lang/translations.php:376
+#: src/resources/lang/translations.php:379
 msgid "Your plan already has invoices available: {count} orders were left without an invoice when the limit was reached."
 msgstr ""
 
-#: src/resources/lang/translations.php:377
+#: src/resources/lang/translations.php:380
 msgid "Your plan already has invoices available: 1 order was left without an invoice when the limit was reached."
 msgstr ""
 
-#: src/resources/lang/translations.php:378
+#: src/resources/lang/translations.php:381
 msgid "The pending invoices were queued and will be issued one by one."
 msgstr ""
 
-#: src/resources/lang/translations.php:379
+#: src/resources/lang/translations.php:382
 msgid "Issuing the pending invoices in the background: {done} of {total}."
 msgstr ""
 
-#: src/resources/lang/translations.php:386
+#: src/resources/lang/translations.php:389
 msgid "Error loading settings"
 msgstr ""
 
-#: src/resources/lang/translations.php:387
+#: src/resources/lang/translations.php:390
 msgid "Error saving settings"
 msgstr ""
 
-#: src/resources/lang/translations.php:388
+#: src/resources/lang/translations.php:391
 msgid "Settings saved successfully"
 msgstr ""
 
-#: src/resources/lang/translations.php:391
+#: src/resources/lang/translations.php:394
 msgid "Using the API set in wp-config.php (INFIXS_SQUIDCORE_API_URL): {url}"
 msgstr ""
 
-#: src/resources/lang/translations.php:392
+#: src/resources/lang/translations.php:395
 msgid "Connect this store to your SquidCore organization: click Connect with SquidCore, sign in and authorize the store."
 msgstr ""
 
-#: src/resources/lang/translations.php:393
+#: src/resources/lang/translations.php:396
 msgid "Hide token"
 msgstr ""
 
-#: src/resources/lang/translations.php:394
+#: src/resources/lang/translations.php:397
 msgid "For stores that cannot use Connect with SquidCore: paste a plugin token generated in SquidCore. Saving a token replaces a connection made with Connect with SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:395
+#: src/resources/lang/translations.php:398
 msgid "Manual connection (token)"
 msgstr ""
 
-#: src/resources/lang/translations.php:396
+#: src/resources/lang/translations.php:399
 msgid "Connection method: the SquidCore para WooCommerce app, authorized in SquidCore. It can also be revoked there, under Settings › Connected apps."
 msgstr ""
 
-#: src/resources/lang/translations.php:397
+#: src/resources/lang/translations.php:400
 msgid "Connection method: access token (manual connection)."
 msgstr ""
 
-#: src/resources/lang/translations.php:401
+#: src/resources/lang/translations.php:404
 msgid "The store could not be connected to SquidCore. Try again."
 msgstr ""
 
-#: src/resources/lang/translations.php:402
+#: src/resources/lang/translations.php:405
 msgid "You sign in to SquidCore, choose the company and authorize this store. The plugin creates the WooCommerce REST API keys SquidCore needs, so no token is copied by hand."
 msgstr ""
 
-#: src/resources/lang/translations.php:403
+#: src/resources/lang/translations.php:406
 msgid "Open integrations in SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:404
+#: src/resources/lang/translations.php:407
 msgid "Save token"
 msgstr ""
 
-#: src/resources/lang/translations.php:405
+#: src/resources/lang/translations.php:408
 msgid "Settings saved, but the connection was not confirmed."
 msgstr ""
 
-#: src/resources/lang/translations.php:406
+#: src/resources/lang/translations.php:409
 msgid "Show token"
 msgstr ""
 
-#: src/resources/lang/translations.php:408
+#: src/resources/lang/translations.php:411
 msgid "Test this token"
 msgstr ""
 
-#: src/resources/lang/translations.php:409
+#: src/resources/lang/translations.php:412
 msgid "SquidCore Connection"
 msgstr ""
 
-#: src/resources/lang/translations.php:410
+#: src/resources/lang/translations.php:413
 msgid "Access token"
 msgstr ""
 
-#: src/resources/lang/translations.php:411
+#: src/resources/lang/translations.php:414
 msgid "Generate it in SquidCore under Integrations › WooCommerce › Synchronization › Generate plugin token. The saved token is never shown again."
 msgstr ""
 
-#: src/resources/lang/translations.php:412
+#: src/resources/lang/translations.php:415
 msgid "{mask} (leave blank to keep)"
 msgstr ""
 
-#: src/resources/lang/translations.php:415
+#: src/resources/lang/translations.php:418
 msgid "Bring the tax data you already have in another invoice plugin."
 msgstr ""
 
-#: src/resources/lang/translations.php:416
+#: src/resources/lang/translations.php:419
 msgid "Could not load the import."
 msgstr ""
 
-#: src/resources/lang/translations.php:417
-#: src/resources/lang/translations.php:639
+#: src/resources/lang/translations.php:420
+#: src/resources/lang/translations.php:642
 msgid "Import data"
 msgstr ""
 
-#: src/resources/lang/translations.php:419
+#: src/resources/lang/translations.php:422
 msgid "Check the tax defaults in SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:420
+#: src/resources/lang/translations.php:423
 msgid "WebmaniaBR keeps the CFOP in its tax class, outside WordPress. SquidCore uses {internal} (in-state) and {interstate} (out-of-state) by default, and you can adjust it in the company or in any product."
 msgstr ""
 
-#: src/resources/lang/translations.php:421
+#: src/resources/lang/translations.php:424
 msgid "CFOP"
 msgstr ""
 
-#: src/resources/lang/translations.php:424
+#: src/resources/lang/translations.php:427
 msgid "Use the category NCM on products without their own ({count})"
 msgstr ""
 
-#: src/resources/lang/translations.php:425
+#: src/resources/lang/translations.php:428
 msgid "When the product already has an NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:426
+#: src/resources/lang/translations.php:429
 msgid "Store default NCM ({ncm}) for the remaining products (up to {count})"
 msgstr ""
 
-#: src/resources/lang/translations.php:427
+#: src/resources/lang/translations.php:430
 msgid "Recommended only when all your products share the same classification."
 msgstr ""
 
-#: src/resources/lang/translations.php:428
+#: src/resources/lang/translations.php:431
 msgid "Old NCM from Correios Automático ({count})"
 msgstr ""
 
-#: src/resources/lang/translations.php:429
+#: src/resources/lang/translations.php:432
 msgid "Keep the Correios Automático one"
 msgstr ""
 
-#: src/resources/lang/translations.php:430
+#: src/resources/lang/translations.php:433
 msgid "Use the WebmaniaBR one (the one on your invoices)"
 msgstr ""
 
-#: src/resources/lang/translations.php:431
+#: src/resources/lang/translations.php:434
 msgid "Keep the current one (recommended)"
 msgstr ""
 
-#: src/resources/lang/translations.php:432
+#: src/resources/lang/translations.php:435
 msgid "Use the WebmaniaBR one"
 msgstr ""
 
-#: src/resources/lang/translations.php:433
+#: src/resources/lang/translations.php:436
 msgid "See preview"
 msgstr ""
 
-#: src/resources/lang/translations.php:434
+#: src/resources/lang/translations.php:437
 msgid "Product and variation NCM ({count})"
 msgstr ""
 
-#: src/resources/lang/translations.php:435
+#: src/resources/lang/translations.php:438
 msgid "What do you want to bring?"
 msgstr ""
 
-#: src/resources/lang/translations.php:438
+#: src/resources/lang/translations.php:441
 msgid "Current NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:444
+#: src/resources/lang/translations.php:447
 msgid "In WebmaniaBR"
 msgstr ""
 
-#: src/resources/lang/translations.php:447
+#: src/resources/lang/translations.php:450
 msgid "WebmaniaBR asks for the CPF/CNPJ at checkout today. Before deactivating it, activate Infixs Checkout Fields or Brazilian Market so the invoices keep the customer document."
 msgstr ""
 
-#: src/resources/lang/translations.php:448
+#: src/resources/lang/translations.php:451
 msgid "Check in SquidCore the operation nature (\"{nature}\") and the default origin ({origin})."
 msgstr ""
 
-#: src/resources/lang/translations.php:449
+#: src/resources/lang/translations.php:452
 msgid "Go to Plugins"
 msgstr ""
 
-#: src/resources/lang/translations.php:450
+#: src/resources/lang/translations.php:453
 msgid "Once your invoices go out through SquidCore, deactivate WebmaniaBR. Its NCM codes stay saved in case you want to import again."
 msgstr ""
 
-#: src/resources/lang/translations.php:451
+#: src/resources/lang/translations.php:454
 msgid "Finish the migration"
 msgstr ""
 
-#: src/resources/lang/translations.php:452
+#: src/resources/lang/translations.php:455
 msgid "SquidCore can suggest, when issuing, the NCM of the products still without one."
 msgstr ""
 
-#: src/resources/lang/translations.php:453
+#: src/resources/lang/translations.php:456
 msgid "SquidCore can suggest the NCM of the {count} products still without one when issuing."
 msgstr ""
 
-#: src/resources/lang/translations.php:454
+#: src/resources/lang/translations.php:457
 msgid "SquidCore can suggest the NCM of the product still without one when issuing."
 msgstr ""
 
-#: src/resources/lang/translations.php:455
+#: src/resources/lang/translations.php:458
 msgid "Next steps"
 msgstr ""
 
-#: src/resources/lang/translations.php:458
+#: src/resources/lang/translations.php:461
 msgid "When the store uses WebmaniaBR, its NCM codes show up here, ready to import."
 msgstr ""
 
-#: src/resources/lang/translations.php:459
+#: src/resources/lang/translations.php:462
 msgid "No other invoice plugin with data to bring"
 msgstr ""
 
-#: src/resources/lang/translations.php:462
+#: src/resources/lang/translations.php:465
 msgid "Nothing new to bring from WebmaniaBR."
 msgstr ""
 
-#: src/resources/lang/translations.php:463
+#: src/resources/lang/translations.php:466
 msgid "Your products already have their NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:466
+#: src/resources/lang/translations.php:469
 msgid "Category"
 msgstr ""
 
-#: src/resources/lang/translations.php:467
+#: src/resources/lang/translations.php:470
 msgid "Store default"
 msgstr ""
 
-#: src/resources/lang/translations.php:469
+#: src/resources/lang/translations.php:472
 msgid "Variation"
 msgstr ""
 
-#: src/resources/lang/translations.php:470
+#: src/resources/lang/translations.php:473
 msgid "Variations"
 msgstr ""
 
-#: src/resources/lang/translations.php:474
+#: src/resources/lang/translations.php:477
 msgid "{ncm} would go to {count} of the {total} products. Check that it is the right classification for all of them."
 msgstr ""
 
-#: src/resources/lang/translations.php:475
+#: src/resources/lang/translations.php:478
 msgid "Change the choices"
 msgstr ""
 
-#: src/resources/lang/translations.php:476
+#: src/resources/lang/translations.php:479
 msgid "Will get an NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:477
+#: src/resources/lang/translations.php:480
 msgid "{count} of them fix an incomplete NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:478
+#: src/resources/lang/translations.php:481
 msgid "1 of them fixes an incomplete NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:479
+#: src/resources/lang/translations.php:482
 msgid "Old NCM from Correios Automático"
 msgstr ""
 
-#: src/resources/lang/translations.php:480
+#: src/resources/lang/translations.php:483
 msgid "{count} products were left out of the WebmaniaBR invoices; they get the NCM too."
 msgstr ""
 
-#: src/resources/lang/translations.php:481
+#: src/resources/lang/translations.php:484
 msgid "1 product was left out of the WebmaniaBR invoices; it gets the NCM too."
 msgstr ""
 
-#: src/resources/lang/translations.php:482
+#: src/resources/lang/translations.php:485
 msgid "Import {count} products"
 msgstr ""
 
-#: src/resources/lang/translations.php:483
+#: src/resources/lang/translations.php:486
 msgid "Import 1 product"
 msgstr ""
 
-#: src/resources/lang/translations.php:484
+#: src/resources/lang/translations.php:487
 msgid "Already have another NCM and keep it"
 msgstr ""
 
-#: src/resources/lang/translations.php:485
+#: src/resources/lang/translations.php:488
 msgid "Still without NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:486
+#: src/resources/lang/translations.php:489
 msgid "With these choices, no product gets a new NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:487
+#: src/resources/lang/translations.php:490
 msgid "Nothing new to import"
 msgstr ""
 
-#: src/resources/lang/translations.php:488
+#: src/resources/lang/translations.php:491
 msgid "Will switch to the WebmaniaBR NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:489
+#: src/resources/lang/translations.php:492
 msgid "For you to review"
 msgstr ""
 
-#: src/resources/lang/translations.php:490
+#: src/resources/lang/translations.php:493
 msgid "Already the same"
 msgstr ""
 
-#: src/resources/lang/translations.php:491
+#: src/resources/lang/translations.php:494
 msgid "Left out"
 msgstr ""
 
-#: src/resources/lang/translations.php:492
+#: src/resources/lang/translations.php:495
 msgid "Services, grouped or external products and products whose categories have different NCM codes."
 msgstr ""
 
-#: src/resources/lang/translations.php:493
+#: src/resources/lang/translations.php:496
 msgid "Preview: nothing was saved yet"
 msgstr ""
 
-#: src/resources/lang/translations.php:494
+#: src/resources/lang/translations.php:497
 msgid "See list"
 msgstr ""
 
-#: src/resources/lang/translations.php:495
+#: src/resources/lang/translations.php:498
 msgid "{count} virtual products get the NCM too."
 msgstr ""
 
-#: src/resources/lang/translations.php:496
+#: src/resources/lang/translations.php:499
 msgid "1 virtual product gets the NCM too."
 msgstr ""
 
-#: src/resources/lang/translations.php:499
+#: src/resources/lang/translations.php:502
 msgid "Importing… {processed} of {total} products."
 msgstr ""
 
-#: src/resources/lang/translations.php:500
+#: src/resources/lang/translations.php:503
 msgid "Import progress"
 msgstr ""
 
-#: src/resources/lang/translations.php:501
+#: src/resources/lang/translations.php:504
 msgid "You can leave this screen: the import goes on in the background."
 msgstr ""
 
-#: src/resources/lang/translations.php:502
+#: src/resources/lang/translations.php:505
 msgid "Preparing the preview… {processed} of {total} products."
 msgstr ""
 
-#: src/resources/lang/translations.php:504
+#: src/resources/lang/translations.php:507
 msgid "Undoing… {processed} of {total} products."
 msgstr ""
 
-#: src/resources/lang/translations.php:507
+#: src/resources/lang/translations.php:510
 msgid "The product categories have different NCM codes."
 msgstr ""
 
-#: src/resources/lang/translations.php:508
+#: src/resources/lang/translations.php:511
 msgid "Saved during the import."
 msgstr ""
 
-#: src/resources/lang/translations.php:509
+#: src/resources/lang/translations.php:512
 msgid "External product"
 msgstr ""
 
-#: src/resources/lang/translations.php:510
+#: src/resources/lang/translations.php:513
 msgid "Grouped product"
 msgstr ""
 
-#: src/resources/lang/translations.php:511
+#: src/resources/lang/translations.php:514
 msgid "\"{raw}\" is not in the official NCM table."
 msgstr ""
 
-#: src/resources/lang/translations.php:512
+#: src/resources/lang/translations.php:515
 msgid "\"{raw}\" is a filler code, not an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:513
+#: src/resources/lang/translations.php:516
 msgid "\"{raw}\" has {digits} digits, and the NCM has 8. Check the product code."
 msgstr ""
 
-#: src/resources/lang/translations.php:514
+#: src/resources/lang/translations.php:517
 msgid "No NCM in WebmaniaBR either."
 msgstr ""
 
-#: src/resources/lang/translations.php:515
+#: src/resources/lang/translations.php:518
 msgid "Service: WebmaniaBR issued an NFS-e for it."
 msgstr ""
 
-#: src/resources/lang/translations.php:516
+#: src/resources/lang/translations.php:519
 msgid "The variations use different NCM codes: choose the product NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:519
+#: src/resources/lang/translations.php:522
 msgid "Import again"
 msgstr ""
 
-#: src/resources/lang/translations.php:520
+#: src/resources/lang/translations.php:523
 msgid "Turn on \"Sync catalog\" to take these NCM codes to SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:521
+#: src/resources/lang/translations.php:524
 msgid "{count} products were saved during the import: run it again to include them."
 msgstr ""
 
-#: src/resources/lang/translations.php:522
+#: src/resources/lang/translations.php:525
 msgid "1 product was saved during the import: run it again to include it."
 msgstr ""
 
-#: src/resources/lang/translations.php:523
+#: src/resources/lang/translations.php:526
 msgid "Without NCM: {before} before, {after} now"
 msgstr ""
 
-#: src/resources/lang/translations.php:524
+#: src/resources/lang/translations.php:527
 msgid "Without NCM: {before} before; counting the products now…"
 msgstr ""
 
-#: src/resources/lang/translations.php:525
+#: src/resources/lang/translations.php:528
 msgid "Done! {count} products now have an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:526
+#: src/resources/lang/translations.php:529
 msgid "Done! 1 product now has an NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:527
+#: src/resources/lang/translations.php:530
 msgid "Last import: {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:528
+#: src/resources/lang/translations.php:531
 msgid "Undone on {date}"
 msgstr ""
 
-#: src/resources/lang/translations.php:529
+#: src/resources/lang/translations.php:532
 msgid "As soon as you connect, SquidCore receives these NCM codes."
 msgstr ""
 
-#: src/resources/lang/translations.php:530
+#: src/resources/lang/translations.php:533
 msgid "Send NCM to SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:531
+#: src/resources/lang/translations.php:534
 msgid "NCM codes queued to SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:532
+#: src/resources/lang/translations.php:535
 msgid "{count} products are in the queue to SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:533
+#: src/resources/lang/translations.php:536
 msgid "1 product is in the queue to SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:534
+#: src/resources/lang/translations.php:537
 msgid "{count} products are left for you to review."
 msgstr ""
 
-#: src/resources/lang/translations.php:535
+#: src/resources/lang/translations.php:538
 msgid "1 product is left for you to review."
 msgstr ""
 
-#: src/resources/lang/translations.php:536
+#: src/resources/lang/translations.php:539
 msgid "See the last import"
 msgstr ""
 
-#: src/resources/lang/translations.php:537
+#: src/resources/lang/translations.php:540
 msgid "Undo this import"
 msgstr ""
 
-#: src/resources/lang/translations.php:540
+#: src/resources/lang/translations.php:543
 msgid "Active"
 msgstr ""
 
-#: src/resources/lang/translations.php:541
+#: src/resources/lang/translations.php:544
 msgid "Analyze again"
 msgstr ""
 
-#: src/resources/lang/translations.php:542
+#: src/resources/lang/translations.php:545
 msgid "Analyzing your products… {processed} of {total}"
 msgstr ""
 
-#: src/resources/lang/translations.php:543
+#: src/resources/lang/translations.php:546
 msgid "Analyzing your products…"
 msgstr ""
 
-#: src/resources/lang/translations.php:544
+#: src/resources/lang/translations.php:547
 msgid "{count} categories with NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:545
+#: src/resources/lang/translations.php:548
 msgid "1 category with NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:546
+#: src/resources/lang/translations.php:549
 msgid "Deactivated, with data"
 msgstr ""
 
-#: src/resources/lang/translations.php:547
+#: src/resources/lang/translations.php:550
 msgid "WebmaniaBR (Nota Fiscal Eletrônica WooCommerce)"
 msgstr ""
 
-#: src/resources/lang/translations.php:548
+#: src/resources/lang/translations.php:551
 msgid "{count} products with NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:549
+#: src/resources/lang/translations.php:552
 msgid "1 product with NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:553
+#: src/resources/lang/translations.php:556
 msgid "The import stopped at product {processed} of {total}. Your data is safe: continue from where it stopped."
 msgstr ""
 
-#: src/resources/lang/translations.php:554
+#: src/resources/lang/translations.php:557
 msgid "The preview stopped at product {processed} of {total}. Continue from where it stopped."
 msgstr ""
 
-#: src/resources/lang/translations.php:555
+#: src/resources/lang/translations.php:558
 msgid "The undo stopped at product {processed} of {total}. Continue from where it stopped."
 msgstr ""
 
-#: src/resources/lang/translations.php:556
+#: src/resources/lang/translations.php:559
 msgid "Import paused"
 msgstr ""
 
-#: src/resources/lang/translations.php:557
+#: src/resources/lang/translations.php:560
 msgid "Preview paused"
 msgstr ""
 
-#: src/resources/lang/translations.php:558
+#: src/resources/lang/translations.php:561
 msgid "Undo paused"
 msgstr ""
 
-#: src/resources/lang/translations.php:561
+#: src/resources/lang/translations.php:564
 msgid "Undo"
 msgstr ""
 
-#: src/resources/lang/translations.php:562
+#: src/resources/lang/translations.php:565
 msgid "{count} products went back to their previous NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:563
+#: src/resources/lang/translations.php:566
 msgid "1 product went back to its previous NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:564
+#: src/resources/lang/translations.php:567
 msgid "{count} products edited later were kept."
 msgstr ""
 
-#: src/resources/lang/translations.php:565
+#: src/resources/lang/translations.php:568
 msgid "1 product edited later was kept."
 msgstr ""
 
-#: src/resources/lang/translations.php:566
+#: src/resources/lang/translations.php:569
 msgid "In SquidCore, the {count} products that already received the NCM keep it: adjust them in the panel if needed."
 msgstr ""
 
-#: src/resources/lang/translations.php:567
+#: src/resources/lang/translations.php:570
 msgid "In SquidCore, the product that already received the NCM keeps it: adjust it in the panel if needed."
 msgstr ""
 
-#: src/resources/lang/translations.php:568
+#: src/resources/lang/translations.php:571
 msgid "Products go back to the NCM they had here in the store. The ones you edited afterwards stay as they are."
 msgstr ""
 
-#: src/resources/lang/translations.php:569
+#: src/resources/lang/translations.php:572
 msgid "Undo this import?"
 msgstr ""
 
-#: src/resources/lang/translations.php:573
+#: src/resources/lang/translations.php:576
 msgid "When a product has no NCM, the AI suggests one and the emission is tried once more. Review the suggestions in SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:574
+#: src/resources/lang/translations.php:577
 msgid "Fill the missing NCM with the AI of SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:575
+#: src/resources/lang/translations.php:578
 msgid "SquidCore AI found: you can turn on the NCM fill now."
 msgstr ""
 
-#: src/resources/lang/translations.php:576
-#: src/resources/lang/translations.php:620
+#: src/resources/lang/translations.php:579
+#: src/resources/lang/translations.php:623
 msgid "Check again"
 msgstr ""
 
-#: src/resources/lang/translations.php:577
+#: src/resources/lang/translations.php:580
 msgid "No AI connected in SquidCore yet. Connect OpenAI or Claude in Integrations and check again."
 msgstr ""
 
-#: src/resources/lang/translations.php:578
+#: src/resources/lang/translations.php:581
 msgid "Available after you connect OpenAI or Claude in SquidCore. Then test the connection again here."
 msgstr ""
 
-#: src/resources/lang/translations.php:580
+#: src/resources/lang/translations.php:583
 msgid "Correios Automático"
 msgstr ""
 
-#: src/resources/lang/translations.php:581
+#: src/resources/lang/translations.php:584
 msgid "The pre-posting goes out with the number and key of the invoice as soon as it is authorized."
 msgstr ""
 
-#: src/resources/lang/translations.php:582
+#: src/resources/lang/translations.php:585
 msgid "Wait for the invoice before the automatic pre-posting of Correios"
 msgstr ""
 
-#: src/resources/lang/translations.php:583
+#: src/resources/lang/translations.php:586
 msgid "Requires Correios Automático PRO, which makes the automatic pre-posting."
 msgstr ""
 
-#: src/resources/lang/translations.php:584
+#: src/resources/lang/translations.php:587
 msgid "Needs a version of Correios Automático PRO that can wait for the invoice. Update Correios Automático PRO to use it."
 msgstr ""
 
-#: src/resources/lang/translations.php:586
+#: src/resources/lang/translations.php:589
 msgid "Waiting gives time to change or cancel the order before the invoice exists. Orders cancelled while waiting get no invoice."
 msgstr ""
 
-#: src/resources/lang/translations.php:587
+#: src/resources/lang/translations.php:590
 msgid "SquidCore issues the NF-e of the paid orders with the tax data of your organization."
 msgstr ""
 
-#: src/resources/lang/translations.php:588
+#: src/resources/lang/translations.php:591
 msgid "SquidCore issues the NFS-e of the paid orders through the national issuer, with the service data of your organization."
 msgstr ""
 
-#: src/resources/lang/translations.php:590
+#: src/resources/lang/translations.php:593
 msgid "An order with an invoice authorized or being processed keeps its type."
 msgstr ""
 
-#: src/resources/lang/translations.php:591
+#: src/resources/lang/translations.php:594
 msgid "NF-e (products)"
 msgstr ""
 
-#: src/resources/lang/translations.php:592
+#: src/resources/lang/translations.php:595
 msgid "NFS-e (services, e.g. software licenses)"
 msgstr ""
 
-#: src/resources/lang/translations.php:593
+#: src/resources/lang/translations.php:596
 msgid "The customer always finds the invoice in the order details of My Account."
 msgstr ""
 
-#: src/resources/lang/translations.php:594
+#: src/resources/lang/translations.php:597
 msgid "DANFE and XML links in the completed order e-mail"
 msgstr ""
 
-#: src/resources/lang/translations.php:595
+#: src/resources/lang/translations.php:598
 msgid "Invoice PDF and XML links in the completed order e-mail"
 msgstr ""
 
-#: src/resources/lang/translations.php:596
+#: src/resources/lang/translations.php:599
 msgid "Turned off, invoices are issued only when you click \"Issue now\" on the order screen."
 msgstr ""
 
-#: src/resources/lang/translations.php:597
+#: src/resources/lang/translations.php:600
 msgid "Issue the NF-e automatically after the payment"
 msgstr ""
 
-#: src/resources/lang/translations.php:598
+#: src/resources/lang/translations.php:601
 msgid "Issue the NFS-e automatically after the payment"
 msgstr ""
 
-#: src/resources/lang/translations.php:599
+#: src/resources/lang/translations.php:602
 msgid "The saved access token cannot issue invoices: it was generated before the invoice permissions. Generate a new token in SquidCore and save it in Connection."
 msgstr ""
 
-#: src/resources/lang/translations.php:600
+#: src/resources/lang/translations.php:603
 msgid "The SquidCore connection cannot issue invoices: the invoice permissions were not approved. Reconnect with SquidCore and approve every permission."
 msgstr ""
 
-#: src/resources/lang/translations.php:601
+#: src/resources/lang/translations.php:604
 msgid "Missing NCM"
 msgstr ""
 
-#: src/resources/lang/translations.php:602
+#: src/resources/lang/translations.php:605
 msgid "{count} products are still without NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:603
+#: src/resources/lang/translations.php:606
 msgid "1 product is still without NCM."
 msgstr ""
 
-#: src/resources/lang/translations.php:604
+#: src/resources/lang/translations.php:607
 msgid "The \"Service invoice available (NFS-e)\" e-mail. Its subject and texts are in WooCommerce > Settings > Emails."
 msgstr ""
 
-#: src/resources/lang/translations.php:605
+#: src/resources/lang/translations.php:608
 msgid "E-mail the customer when the NFS-e is authorized"
 msgstr ""
 
-#: src/resources/lang/translations.php:606
+#: src/resources/lang/translations.php:609
 msgid "This store is not connected to SquidCore. No invoice is issued until the connection is confirmed."
 msgstr ""
 
-#: src/resources/lang/translations.php:607
+#: src/resources/lang/translations.php:610
 msgid "Order sync is turned off. Each order is still sent to SquidCore right before its invoice is issued."
 msgstr ""
 
-#: src/resources/lang/translations.php:608
+#: src/resources/lang/translations.php:611
 msgid "Invoices (NF-e)"
 msgstr ""
 
-#: src/resources/lang/translations.php:609
+#: src/resources/lang/translations.php:612
 msgid "Invoices (NFS-e)"
 msgstr ""
 
-#: src/resources/lang/translations.php:610
+#: src/resources/lang/translations.php:613
 msgid "When to issue"
 msgstr ""
 
-#: src/resources/lang/translations.php:612
+#: src/resources/lang/translations.php:615
 msgid "Activated"
 msgstr ""
 
-#: src/resources/lang/translations.php:613
+#: src/resources/lang/translations.php:616
 msgid "Invoices of the test environment have no fiscal value and are not shown to the customer."
 msgstr ""
 
-#: src/resources/lang/translations.php:614
+#: src/resources/lang/translations.php:617
 msgid "Finish the setup of the NFS-e in SquidCore:"
 msgstr ""
 
-#: src/resources/lang/translations.php:615
+#: src/resources/lang/translations.php:618
 msgid "Not activated"
 msgstr ""
 
-#: src/resources/lang/translations.php:616
+#: src/resources/lang/translations.php:619
 msgid "SquidCore > Settings > NFS-e"
 msgstr ""
 
-#: src/resources/lang/translations.php:617
+#: src/resources/lang/translations.php:620
 msgid "Production"
 msgstr ""
 
-#: src/resources/lang/translations.php:618
+#: src/resources/lang/translations.php:621
 msgid "Ready: the paid orders get their NFS-e automatically."
 msgstr ""
 
-#: src/resources/lang/translations.php:619
+#: src/resources/lang/translations.php:622
 msgid "Ready: issue the NFS-e with \"Issue now\" on the order, or turn on the automatic emission below."
 msgstr ""
 
-#: src/resources/lang/translations.php:621
+#: src/resources/lang/translations.php:624
 msgid "A step of the NFS-e setup is missing in SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:622
+#: src/resources/lang/translations.php:625
 msgid "NFS-e in SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:624
+#: src/resources/lang/translations.php:627
 msgid "SquidCore does not issue the NFS-e in this environment."
 msgstr ""
 
-#: src/resources/lang/translations.php:628
+#: src/resources/lang/translations.php:631
 msgid "Catalog"
 msgstr ""
 
-#: src/resources/lang/translations.php:629
+#: src/resources/lang/translations.php:632
 msgid "Products, variations and categories created, changed or deleted in the store."
 msgstr ""
 
-#: src/resources/lang/translations.php:630
+#: src/resources/lang/translations.php:633
 msgid "Sync catalog (products and categories)"
 msgstr ""
 
-#: src/resources/lang/translations.php:631
+#: src/resources/lang/translations.php:634
 msgid "Choose what this store sends to SquidCore."
 msgstr ""
 
-#: src/resources/lang/translations.php:633
+#: src/resources/lang/translations.php:636
 msgid "New orders, status changes and confirmed payments."
 msgstr ""
 
-#: src/resources/lang/translations.php:634
+#: src/resources/lang/translations.php:637
 msgid "Sync orders"
 msgstr ""
 
-#: src/resources/lang/translations.php:645
+#: src/resources/lang/translations.php:648
 msgid "Generate token in SquidCore"
 msgstr ""
 
-#: src/resources/lang/translations.php:646
+#: src/resources/lang/translations.php:649
 msgid "Help"
 msgstr ""
 
-#: src/resources/lang/translations.php:647
+#: src/resources/lang/translations.php:650
 msgid "WhatsApp Support"
 msgstr ""
 
-#: src/resources/lang/translations.php:650
+#: src/resources/lang/translations.php:653
 msgid "Showing {showing} of {total} · Page {page} of {pages}"
 msgstr ""
 
-#: src/resources/lang/translations.php:653
+#: src/resources/lang/translations.php:656
 msgid "I changed my mind"
 msgstr ""
 
-#: src/resources/lang/translations.php:654
+#: src/resources/lang/translations.php:657
 msgid "It's a shame you are about to deactivate SquidCore. If you have any questions or issues, please contact support."
 msgstr ""
 
-#: src/resources/lang/translations.php:655
+#: src/resources/lang/translations.php:658
 msgid "Write a comment, suggestion or question (optional)"
 msgstr ""
 
-#: src/resources/lang/translations.php:656
+#: src/resources/lang/translations.php:659
 msgid "Your email (optional)"
 msgstr ""
 
-#: src/resources/lang/translations.php:657
+#: src/resources/lang/translations.php:660
 msgid "Invalid email or leave empty."
 msgstr ""
 
-#: src/resources/lang/translations.php:658
+#: src/resources/lang/translations.php:661
 msgid "Select a reason"
 msgstr ""
 
-#: src/resources/lang/translations.php:659
+#: src/resources/lang/translations.php:662
 msgid "Select a reason."
 msgstr ""
 
-#: src/resources/lang/translations.php:660
+#: src/resources/lang/translations.php:663
 msgid "Skip & deactivate"
 msgstr ""
 
-#: src/resources/lang/translations.php:661
+#: src/resources/lang/translations.php:664
 msgid "Submit & deactivate"
 msgstr ""
 
-#: src/resources/lang/translations.php:662
+#: src/resources/lang/translations.php:665
 msgid "Can we help you?"
 msgstr ""
 
-#: src/resources/lang/translations.php:664
+#: src/resources/lang/translations.php:667
 msgid "The plugin broke my site"
 msgstr ""
 
-#: src/resources/lang/translations.php:665
+#: src/resources/lang/translations.php:668
 msgid "Conflict with other plugins"
 msgstr ""
 
-#: src/resources/lang/translations.php:666
+#: src/resources/lang/translations.php:669
 msgid "It did not meet my expectations"
 msgstr ""
 
-#: src/resources/lang/translations.php:667
+#: src/resources/lang/translations.php:670
 msgid "I found a better plugin"
 msgstr ""
 
-#: src/resources/lang/translations.php:668
+#: src/resources/lang/translations.php:671
 msgid "I am testing"
 msgstr ""
 
-#: src/resources/lang/translations.php:669
+#: src/resources/lang/translations.php:672
 msgid "I no longer need the plugin"
 msgstr ""
 
-#: src/resources/lang/translations.php:670
+#: src/resources/lang/translations.php:673
 msgid "Other"
 msgstr ""
 
-#: src/resources/lang/translations.php:671
+#: src/resources/lang/translations.php:674
 msgid "The plugin stopped working suddenly"
 msgstr ""
 
@@ -3700,22 +3716,18 @@ msgstr ""
 msgid "Access key"
 msgstr ""
 
-#: src/resources/views/admin/invoice-meta-box.php:107
-msgid "Issued on"
-msgstr ""
-
 #. translators: %s: product name.
-#: src/resources/views/admin/invoice-meta-box.php:162
+#: src/resources/views/admin/invoice-meta-box.php:173
 #, php-format
 msgid "Edit %s"
 msgstr ""
 
-#: src/resources/views/admin/invoice-meta-box.php:200
+#: src/resources/views/admin/invoice-meta-box.php:209
 msgid "Simplified DANFE"
 msgstr ""
 
 #. translators: %d: minimum number of characters.
-#: src/resources/views/admin/invoice-meta-box.php:220
+#: src/resources/views/admin/invoice-meta-box.php:229
 #, php-format
 msgid "At least %d characters."
 msgstr ""

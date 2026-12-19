@@ -171,6 +171,17 @@ class InvoiceRecord {
 	}
 
 	/**
+	 * The document the record tells about: the one of its last emission, whose state, message and pending items it
+	 * keeps after the store changes the document it issues; before any emission (none yet, or one scheduled), the one
+	 * the next emission is for (documentTypeFor()).
+	 *
+	 * @param DocumentType $configured Document the store issues now (InvoiceSettings::documentType()).
+	 */
+	public function shownDocumentType( DocumentType $configured ): DocumentType {
+		return $this->is( '', self::SCHEDULED ) ? $this->documentTypeFor( $configured ) : $this->documentType();
+	}
+
+	/**
 	 * Takes the document the store chose, unless an invoice of SquidCore holds the order.
 	 *
 	 * @param DocumentType $configured Document the store issues now (InvoiceSettings::documentType()).
@@ -284,6 +295,11 @@ class InvoiceRecord {
 			$state = self::AUTHORIZED;
 		}
 
+		// The authorization time of the tax authority when SquidCore sends it; otherwise the emission time stands in.
+		$remote_authorized = $this->text( $invoice['authorizedAt'] ?? '' );
+		if ( $state === self::AUTHORIZED && $remote_authorized !== '' ) {
+			$this->data['authorizedAt'] = $remote_authorized;
+		}
 		if ( $state === self::AUTHORIZED && $this->data['authorizedAt'] === '' ) {
 			$this->data['authorizedAt'] = $this->data['issuedAt'] !== '' ? $this->data['issuedAt'] : gmdate( 'c' );
 		}
@@ -536,10 +552,10 @@ class InvoiceRecord {
 	}
 
 	/**
-	 * Verification code of an authorized NFS-e; blank for the NF-e.
+	 * Verification code of an authorized NFS-e; blank for the NF-e, and when it only repeats the access key.
 	 */
 	public function verificationCode(): string {
-		return (string) $this->data['verificationCode'];
+		return $this->documentType()->verificationCode( $this->data['verificationCode'], $this->key() );
 	}
 
 	/**
@@ -555,6 +571,22 @@ class InvoiceRecord {
 	 */
 	public function authorityHint(): string {
 		return (string) $this->data['authorityHint'];
+	}
+
+	/**
+	 * The hint to tell after the message of the rejection; blank when there is none, or when the message already ends
+	 * with it: SquidCore writes the rejection of an NFS-e of the order ending in its hint ("... Confira o CPF ou CNPJ
+	 * no pedido e emita de novo."). Compared without the spaces and the punctuation at the end.
+	 */
+	public function authorityHintAfterMessage(): string {
+		$hint = $this->authorityHint();
+		$tail = $this->endingText( $hint );
+
+		if ( $tail === '' ) {
+			return '';
+		}
+
+		return substr( $this->endingText( $this->message() ), -strlen( $tail ) ) === $tail ? '' : $hint;
 	}
 
 	/**
@@ -764,6 +796,13 @@ class InvoiceRecord {
 	 */
 	private function text( $value ): string {
 		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * A text as its ending is compared: the spaces collapsed, without the spaces and the punctuation at the end.
+	 */
+	private function endingText( string $text ): string {
+		return rtrim( trim( (string) preg_replace( '/\s+/u', ' ', $text ) ), ' .!?;:' );
 	}
 
 	/**

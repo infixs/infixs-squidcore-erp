@@ -104,7 +104,7 @@ $infixs_squidcore_advice = $invoice['advice'];
 			<dd class="isq-invoice__key"><?php echo esc_html( $key_text ); ?></dd>
 		<?php endif; ?>
 		<?php if ( $authorized_text !== '' ) : ?>
-			<dt><?php esc_html_e( 'Issued on', 'infixs-squidcore-erp' ); ?></dt>
+			<dt><?php esc_html_e( 'Authorized on', 'infixs-squidcore-erp' ); ?></dt>
 			<dd><?php echo esc_html( $authorized_text ); ?></dd>
 		<?php endif; ?>
 	</dl>
@@ -118,6 +118,17 @@ $infixs_squidcore_advice = $invoice['advice'];
 
 <?php if ( $invoice['message'] !== '' && $infixs_squidcore_state !== 'authorized' ) : ?>
 	<p class="isq-invoice__message"><?php echo esc_html( $invoice['message'] ); ?></p>
+<?php endif; ?>
+
+<?php if ( $invoice['warnings'] ) : ?>
+	<div class="notice notice-warning inline isq-invoice__warnings" data-isq-warnings>
+		<p><?php esc_html_e( 'Emission warnings:', 'infixs-squidcore-erp' ); ?></p>
+		<ul>
+			<?php foreach ( $invoice['warnings'] as $infixs_squidcore_warning ) : ?>
+				<li><?php echo esc_html( $infixs_squidcore_warning ); ?></li>
+			<?php endforeach; ?>
+		</ul>
+	</div>
 <?php endif; ?>
 
 <?php if ( $plans_url !== '' ) : ?>
@@ -165,8 +176,6 @@ $infixs_squidcore_advice = $invoice['advice'];
 				<?php endif; ?>
 				<?php if ( $infixs_squidcore_reason['fixUrl'] !== '' ) : ?>
 					<a href="<?php echo esc_url( $infixs_squidcore_reason['fixUrl'] ); ?>" target="_blank" rel="noopener noreferrer" data-isq-fix><?php echo esc_html( $infixs_squidcore_reason['fixLabel'] ); ?></a>
-				<?php elseif ( $infixs_squidcore_reason['fixLabel'] !== '' ) : ?>
-					<span class="isq-invoice__hint" data-isq-fix><?php echo esc_html( $infixs_squidcore_reason['fixLabel'] ); ?></span>
 				<?php endif; ?>
 			</li>
 		<?php endforeach; ?>

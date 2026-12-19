@@ -84,14 +84,21 @@ class InvoiceNotes {
 			case InvoiceRecord::PROCESSING:
 				return __( 'service invoice (NFS-e) sent, waiting for the national issuer.', 'infixs-squidcore-erp' );
 			case InvoiceRecord::AUTHORIZED:
+				if ( $record->verificationCode() === '' ) {
+					/* translators: 1: invoice number, 2: access key. */
+					return sprintf( __( 'service invoice (NFS-e) number %1$s authorized. Access key: %2$s.', 'infixs-squidcore-erp' ), $record->number(), $record->key() );
+				}
+
 				/* translators: 1: invoice number, 2: verification code, 3: access key. */
 				return sprintf( __( 'service invoice (NFS-e) number %1$s authorized. Verification code: %2$s. Access key: %3$s.', 'infixs-squidcore-erp' ), $record->number(), $record->verificationCode(), $record->key() );
 			case InvoiceRecord::ERROR:
+				$hint = $record->authorityHintAfterMessage();
+
 				return sprintf(
 					/* translators: %s: message returned by the national issuer. */
 					__( 'the service invoice (NFS-e) was rejected. %s', 'infixs-squidcore-erp' ),
 					self::withAuthorityCode( $record )
-				) . ( $record->authorityHint() !== '' ? "\n" . $record->authorityHint() : '' );
+				) . ( $hint !== '' ? "\n" . $hint : '' );
 			case InvoiceRecord::DENIED:
 				return sprintf(
 					/* translators: %s: message returned by the national issuer. */

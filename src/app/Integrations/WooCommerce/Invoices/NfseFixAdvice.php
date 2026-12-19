@@ -8,8 +8,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Where the store owner fixes what keeps an NFS-e from going out, from the place SquidCore names (`target`): the
- * NFS-e settings or the company of SquidCore, or the order itself (the customer of the NFS-e is the buyer). Gives the
- * link of each pending item and the advice of a rejection, with the hint SquidCore wrote for it.
+ * NFS-e settings or the company of SquidCore. Gives the link of each pending item and the advice of a rejection, with
+ * the hint SquidCore wrote for it. A pending item of the order itself (woo-order: the customer of the NFS-e is the
+ * buyer) has no link: its message, from SquidCore, already tells where to fix it.
  *
  * @package Infixs\SquidCore
  * @since   1.8.0
@@ -27,11 +28,6 @@ class NfseFixAdvice {
 	public const TARGET_COMPANY = 'company';
 
 	/**
-	 * The order of the store: the billing details of the buyer, the customer of the NFS-e.
-	 */
-	public const TARGET_ORDER = 'woo-order';
-
-	/**
 	 * Kind of the advice, beside the ones of SEFAZ (SefazRejection).
 	 */
 	public const KIND = 'nfse_fix';
@@ -46,8 +42,7 @@ class NfseFixAdvice {
 	}
 
 	/**
-	 * Where a pending item or a rejection is fixed: a screen of SquidCore (url and its label), or the order itself
-	 * (no url: the store owner is on it, or has its link beside).
+	 * The screen of SquidCore where a pending item or a rejection is fixed, with its label.
 	 *
 	 * @param string $target Place SquidCore names (TARGET_*); any other has no link.
 	 *
@@ -65,11 +60,6 @@ class NfseFixAdvice {
 					'url' => $this->urls->companySettingsUrl(),
 					'label' => __( 'Open the company settings in SquidCore', 'infixs-squidcore-erp' ),
 				];
-			case self::TARGET_ORDER:
-				return [
-					'url' => '',
-					'label' => __( 'Fix it in the billing details of the order, then try again.', 'infixs-squidcore-erp' ),
-				];
 		}
 
 		return [
@@ -79,10 +69,12 @@ class NfseFixAdvice {
 	}
 
 	/**
-	 * Advice for an NFS-e rejected, denied or not issued, when SquidCore told how to fix it (its hint) or where.
+	 * Advice for an NFS-e rejected, denied or not issued, when SquidCore told how to fix it (its hint, unless the
+	 * message already ends with it) or where.
 	 *
 	 * @return array|null The shape of SefazRejectionAdvice::build(), of KIND; the message of the record is the cause,
-	 *                    told apart. Null for the NF-e, the other states, and when nothing tells how to fix it.
+	 *                    told apart. Null for the NF-e, the other states, and when nothing beyond the message tells how
+	 *                    to fix it.
 	 */
 	public function forRecord( InvoiceRecord $record ): ?array {
 		if ( ! $record->documentType()->isNfse() || ! $record->is( InvoiceRecord::ERROR, InvoiceRecord::DENIED, InvoiceRecord::FAILED ) ) {
@@ -90,7 +82,8 @@ class NfseFixAdvice {
 		}
 
 		$link = $this->link( $record->fixTarget() );
-		$steps = array_values( array_filter( [ $record->authorityHint(), $link['url'] === '' ? $link['label'] : '' ] ) );
+		$hint = $record->authorityHintAfterMessage();
+		$steps = $hint !== '' ? [ $hint ] : [];
 
 		if ( ! $steps && $link['url'] === '' ) {
 			return null;
@@ -104,7 +97,7 @@ class NfseFixAdvice {
 			'summary' => '',
 			'summarySteps' => $steps,
 			'actionUrl' => $link['url'],
-			'actionLabel' => $link['url'] !== '' ? $link['label'] : '',
+			'actionLabel' => $link['label'],
 		];
 	}
 }

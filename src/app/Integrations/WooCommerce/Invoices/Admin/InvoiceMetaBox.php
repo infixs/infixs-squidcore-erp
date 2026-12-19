@@ -161,12 +161,15 @@ class InvoiceMetaBox {
 	private function viewData( \WC_Order $order, array $notice ): array {
 		$record = $this->service->find( $order );
 		$invoice = $this->presenter->present( $order, $record );
+		// The document the box tells about (the one of the last emission), and the one the next emission is for.
 		$document = DocumentType::from( $invoice['documentType'] );
+		$next = $this->service->documentTypeOf( $record );
 		$state = $record ? $record->state() : '';
-		// A service has no NCM: the NFS-e never offers the AI nor the hint about it.
-		$ai_fillable = $document->isNfe() && $record !== null && $record->hasAiFillableReasons();
+		// A service has no NCM: the AI and the hint about it are offered for an NF-e the next emission issues again.
+		$ncm = $document->isNfe() && $next->isNfe();
+		$ai_fillable = $ncm && $record !== null && $record->hasAiFillableReasons();
 		// The hint invites to connect an AI, so it only makes sense while the organization has none.
-		$ncm_hint = $document->isNfe() && ! $ai_fillable && ! ( $record !== null && $record->aiNcmAvailable() ) && $this->hasNcmReason( $invoice['reasons'] );
+		$ncm_hint = $ncm && ! $ai_fillable && ! ( $record !== null && $record->aiNcmAvailable() ) && $this->hasNcmReason( $invoice['reasons'] );
 		$scheduled_at = $invoice['scheduledAt'] ? strtotime( $invoice['scheduledAt'] ) : 0;
 		$deadline = $invoice['cancelDeadline'] ? strtotime( $invoice['cancelDeadline'] ) : 0;
 		$authorized_at = $invoice['invoice']['authorizedAt'] ?? null;
@@ -181,7 +184,7 @@ class InvoiceMetaBox {
 			'emit_label' => $this->emitLabel( $state ),
 			// SEFAZ may have authorized the very invoice it says it already received: refreshing comes before issuing.
 			'refresh_first' => ( $invoice['advice']['kind'] ?? '' ) === SefazRejection::ALREADY_RECEIVED,
-			'emit_confirm' => $this->emitConfirm( $state, $record !== null && $record->documentType()->value() !== $document->value() ? $document : null ),
+			'emit_confirm' => $this->emitConfirm( $state, $record !== null && $record->documentType()->value() !== $next->value() ? $next : null ),
 			'scheduled_text' => $scheduled_at ? InvoiceLabels::dateTime( $scheduled_at ) : '',
 			'processing_text' => InvoiceLabels::processing( $document, (bool) $invoice['stalled'] ),
 			'cancel_window_text' => InvoiceLabels::cancelWindow( $document, (bool) $invoice['canCancel'], $deadline ? InvoiceLabels::dateTime( $deadline ) : '' ),

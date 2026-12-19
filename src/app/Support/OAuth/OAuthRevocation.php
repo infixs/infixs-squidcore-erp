@@ -10,9 +10,9 @@ use Infixs\SquidCore\Support\SquidCoreClient;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Ends an OAuth connection of the store in SquidCore, with its own token: SquidCore revokes the authorization (consent,
- * tokens and codes, as revoking it in the panel does) and marks the plugin disconnected in the integration of that
- * organization.
+ * Ends a connection of the store in SquidCore, with its own token: SquidCore marks the plugin disconnected in the
+ * integration of that organization and, for an OAuth connection, revokes the authorization (consent, tokens and codes,
+ * as revoking it in the panel does).
  *
  * @package Infixs\SquidCore
  * @since   1.0.0
@@ -36,12 +36,14 @@ class OAuthRevocation {
 	/**
 	 * @param string $apiUrl API that issued the token.
 	 * @param string $accessToken
+	 * @param string $method How the token connects the store: CredentialProvider::METHOD_OAUTH or METHOD_TOKEN (the
+	 *                       plugin token of the manual connection).
 	 *
 	 * @return \WP_Error|null Why SquidCore could not be told; null when it was, or had already revoked the token (401).
 	 */
-	public function end( string $apiUrl, string $accessToken ): ?\WP_Error {
+	public function end( string $apiUrl, string $accessToken, string $method = CredentialProvider::METHOD_OAUTH ): ?\WP_Error {
 		/** @var SquidCoreClient $client */
-		$client = ( $this->makeClient )( $apiUrl, new FixedCredential( $accessToken, CredentialProvider::METHOD_OAUTH ) );
+		$client = ( $this->makeClient )( $apiUrl, new FixedCredential( $accessToken, $method ) );
 		$response = $client->post( self::DISCONNECT_ENDPOINT, [
 			'siteUrl' => home_url(),
 		] );

@@ -4,7 +4,7 @@ Tags: erp, nfe, nota fiscal, invoice, brazil
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,7 +74,7 @@ The plugin is a connector for the SquidCore ERP platform, provided by Infixs. It
 * **When an NF-e is authorized and Correios Automático 1.12 or later is active**: the authorized XML of the invoice is downloaded once from https://api.squidcore.com/v1/integrations/apps/woocommerce/orders/{order id}/nfe/xml, and only what the simplified DANFE prints is kept in the order: the access key, the authorization protocol and date, the number, series and issue date, the names, CPF or CNPJ, state registrations and states of the issuer and the recipient, and the total (no address, email or phone). When Correios Automático starts printing the simplified DANFE, the invoices authorized in the last 45 days on orders still to ship are read the same way, once, in the background; a label printed before an invoice was read downloads its XML then. Only the order identifier and the access token go with these downloads. The data is removed when the invoice is cancelled and when the plugin is deleted.
 * **When you ask the AI to fill missing NCM codes**: the order identifier and the IDs of the products to classify are sent. SquidCore classifies those products with the AI provider your organization connected in SquidCore (for example OpenAI or Anthropic), under the SquidCore Privacy Policy.
 
-Sync can be turned off in the plugin settings, and disconnecting the plugin stops all calls to the SquidCore API and deletes the WooCommerce REST API key the plugin created. Disconnecting a store connected with Connect with SquidCore also tells SquidCore to revoke the authorization (https://api.squidcore.com/v1/integrations/apps/woocommerce/disconnect). The authorization can also be revoked in SquidCore, under Settings > Connected apps. Deleting the plugin does the same as disconnecting and also removes the plugin settings, with the stored tokens, and the simplified DANFE data kept in the orders.
+Sync can be turned off in the plugin settings, and disconnecting the plugin stops all calls to the SquidCore API and deletes the WooCommerce REST API key the plugin created. Disconnecting also tells SquidCore that the store disconnected, with the site URL and the access token (https://api.squidcore.com/v1/integrations/apps/woocommerce/disconnect); for a store connected with Connect with SquidCore, SquidCore also revokes the authorization. The authorization can also be revoked in SquidCore, under Settings > Connected apps. Deleting the plugin deletes the same key, tells SquidCore to revoke a Connect with SquidCore authorization and removes the plugin settings, with the stored tokens, and the simplified DANFE data kept in the orders.
 
 SquidCore [Terms of Service](https://squidcore.com/en/terms) and [Privacy Policy](https://squidcore.com/en/privacy).
 
@@ -163,6 +163,18 @@ No. Sync and invoice requests run in the background, with automatic retries when
 6. Connecting the store to a SquidCore account
 
 == Changelog ==
+
+= 1.8.1 - 2026-12-19 =
+* Invoices: the order box and the invoices waiting for you show the warnings SquidCore gave about the emission
+* Invoices: the warnings of the NFS-e emission also show when the invoice is rejected
+* Invoices: a rejected NFS-e shows how to fix it only once
+* Invoices: a pending item of the order no longer repeats where to fix it
+* Invoices: an invoice waiting for you keeps the type it was issued as (NF-e or NFS-e) after the store changes the invoice type
+* Invoices: the invoices page shows when each invoice was authorized, or labels the date as the issue date
+* Invoices: the order box labels the date of an authorized invoice "Authorized on"
+* Invoices: the NFS-e verification code is hidden when it only repeats the access key
+* Invoices: an NFS-e issued without identifying the customer shows "Unidentified" on the invoices page
+* Connection: disconnecting a store connected with an access token also tells SquidCore
 
 = 1.8.0 - 2026-12-17 =
 * Invoices: the store chooses the invoice type, NF-e (products) or NFS-e (services)

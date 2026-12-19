@@ -213,6 +213,19 @@ final class DocumentType {
 	}
 
 	/**
+	 * The verification code of an invoice, as the screens and the order notes tell it: blank when there is none, and
+	 * when it only repeats the access key (the national issuer gives no code of its own then).
+	 *
+	 * @param mixed  $value Verification code as received.
+	 * @param string $key   Access key of the invoice, as the store keeps it (accessKey()).
+	 */
+	public function verificationCode( $value, string $key ): string {
+		$code = is_scalar( $value ) ? trim( (string) $value ) : '';
+
+		return $code !== '' && $this->accessKey( $code ) !== $key ? $code : '';
+	}
+
+	/**
 	 * The access key written somewhere in a text (a file name such as "NFSe-<key>-cancelamento.xml"), blank when the
 	 * text has none of the right length.
 	 */

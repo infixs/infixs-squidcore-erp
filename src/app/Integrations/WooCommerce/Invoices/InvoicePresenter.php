@@ -59,21 +59,27 @@ class InvoicePresenter {
 	 * `orderCreatedAt` and `stateChangedAt` (when the invoice moved to its state) tell how old an invoice waiting for
 	 * the store owner is. `planLimit` is set only for an emission the plan limit refused: `hasRoom` once the plan has
 	 * invoices for it, when the message kept ("Upgrade your plan...") gives way to one that tells to try again.
-	 * `documentType` (nfe or nfse) is the document of the invoice holding the order, or the one the store issues
-	 * while none does (the next emission is of it); `advice` tells how to fix a rejection of that document only;
-	 * `warnings` are what SquidCore told about the last emission.
+	 * `documentType` (nfe or nfse) is the document the record tells about (InvoiceRecord::shownDocumentType()): an NF-e
+	 * rejected before the store moved to the NFS-e is shown as the NF-e it was, with its pending items, and only an
+	 * NF-e has the AI of the NCM (`aiNcmAvailable`). `advice` tells how to fix a rejection only while the next emission
+	 * is of the same document; `warnings` are what SquidCore told about the last emission.
 	 *
 	 * @return array
 	 */
 	public function present( \WC_Order $order, ?InvoiceRecord $record ): array {
 		$record = $record ?? new InvoiceRecord();
-		$document = $record->documentTypeFor( $this->settings->documentType() );
+		$configured = $this->settings->documentType();
+		$document = $record->shownDocumentType( $configured );
+		$next = $record->documentTypeFor( $configured );
 		$now = time();
 		$deadline = $record->cancelDeadline();
 		$has_files = $record->is( InvoiceRecord::AUTHORIZED, InvoiceRecord::CANCELLED ) && $record->key() !== '';
 		$created = $order->get_date_created();
 		$state_changed = $record->stateChangedAt();
 		$plan_room = $this->hasPlanRoom( $record );
+		// The AI fills the NCM and issues the invoice again: only an NF-e whose next emission is an NF-e too, the same
+		// rule as the order box, so filling never issues an NFS-e unconfirmed.
+		$ncm_ai = $document->isNfe() && $next->isNfe();
 
 		return [
 			'orderId' => $order->get_id(),
@@ -88,12 +94,12 @@ class InvoicePresenter {
 			'message' => $this->message( $record ),
 			'planLimit' => $record->isPlanLimitFailure() ? [ 'hasRoom' => $plan_room ] : null,
 			// The rejection of an NF-e says nothing about the NFS-e the store issues now, and the other way round.
-			'advice' => $document->value() === $record->documentType()->value() ? ( $this->advice->forRecord( $record ) ?? $this->nfseFix->forRecord( $record ) ) : null,
-			'reasons' => array_map( function ( $reason ) use ( $record ) {
-				return $this->presentReason( $reason, $record->documentType() );
+			'advice' => $next->value() === $record->documentType()->value() ? ( $this->advice->forRecord( $record ) ?? $this->nfseFix->forRecord( $record ) ) : null,
+			'reasons' => array_map( function ( $reason ) use ( $document, $ncm_ai ) {
+				return $this->presentReason( $reason, $document, $ncm_ai );
 			}, $record->reasons() ),
 			'warnings' => $record->warnings(),
-			'aiNcmAvailable' => $record->aiNcmAvailable(),
+			'aiNcmAvailable' => $ncm_ai && $record->aiNcmAvailable(),
 			'stalled' => $record->isStalled(),
 			'attention' => $record->attention(),
 			'attentionMessage' => InvoiceLabels::attentionOf( $record ),
@@ -138,16 +144,19 @@ class InvoicePresenter {
 
 	/**
 	 * Blocking reason with the name and edit link of its WooCommerce product, when it is about one (a variation
-	 * links to its parent), and, for the NFS-e, where it is fixed (NfseFixAdvice::link()).
+	 * links to its parent), and, for the NFS-e, where it is fixed (NfseFixAdvice::link()). The AI fills the NCM of an
+	 * NF-e only.
 	 *
 	 * @param array $reason
 	 *
 	 * @return array The reason plus `productName` and `productEditUrl`, blank when not about a product, and `fixUrl`
-	 *               and `fixLabel`, blank when the reason names no place to fix it (`fixLabel` alone: the order).
+	 *               and `fixLabel`, blank when the reason names no screen of SquidCore that fixes it.
 	 */
-	private function presentReason( array $reason, DocumentType $document ): array {
+	private function presentReason( array $reason, DocumentType $document, bool $ncm_ai ): array {
 		$product = ! empty( $reason['wcProductId'] ) ? wc_get_product( (int) $reason['wcProductId'] ) : null;
 		$fix = $document->isNfse() ? $this->nfseFix->link( (string) ( $reason['target'] ?? '' ) ) : [ 'url' => '', 'label' => '' ];
+
+		$reason['aiFillable'] = $ncm_ai && ! empty( $reason['aiFillable'] );
 
 		$reason['productName'] = $product ? $product->get_name() : '';
 		$reason['productEditUrl'] = $product
@@ -185,6 +194,7 @@ class InvoicePresenter {
 		$record = $order instanceof \WC_Order ? $this->repository->find( $order ) : null;
 		$current = $record !== null && $invoice_id !== '' && $record->id() === $invoice_id;
 		$document = DocumentType::from( $row['documentType'] ?? null );
+		$key = $document->accessKey( $row['accessKey'] ?? ( $row['chaveNfe'] ?? '' ) );
 		// SquidCore takes the id of another NFS-e of the order only: that row is cancelled by it, not by the order.
 		$by_id = $document->isNfse() && $record !== null && $record->documentType()->isNfse();
 
@@ -196,10 +206,12 @@ class InvoicePresenter {
 			'attentionMessage' => $late ? InvoiceLabels::attention( InvoiceRecord::ATTENTION_LATE_AUTHORIZATION, $document ) : '',
 			'number' => (string) ( $row['numero'] ?? '' ),
 			'series' => (string) ( $row['serie'] ?? '' ),
-			'key' => $document->accessKey( $row['accessKey'] ?? ( $row['chaveNfe'] ?? '' ) ),
-			'verificationCode' => (string) ( $row['verificationCode'] ?? '' ),
+			'key' => $key,
+			'verificationCode' => $document->verificationCode( $row['verificationCode'] ?? '', $key ),
 			'total' => (int) ( $row['valorTotal'] ?? 0 ),
 			'issuedAt' => $row['dataEmissao'] ?? null,
+			// When the authority authorized it: null before, and from a SquidCore that does not tell it.
+			'authorizedAt' => $row['authorizedAt'] ?? null,
 			'cancelledAt' => $row['cancelledAt'] ?? null,
 			'cancellableUntil' => $row['cancellableUntil'] ?? null,
 			'sefazMessage' => (string) ( $row['authorityMessage'] ?? ( $row['mensagemSefaz'] ?? '' ) ),

@@ -105,7 +105,7 @@ class ConnectionService {
 	 * @param StoredCredentials $credentials The saved connection (OAuth or plugin token).
 	 * @param OAuthTokenStore $oauth The OAuth connection.
 	 * @param WooCommerceApiKeys $apiKeys WooCommerce key created for SquidCore by the OAuth connection.
-	 * @param OAuthRevocation $revocation Ends the OAuth connection in SquidCore.
+	 * @param OAuthRevocation $revocation Ends the connection in SquidCore (OAuth or plugin token).
 	 */
 	public function __construct(
 		SettingsRepository $settings,
@@ -286,14 +286,20 @@ class ConnectionService {
 	}
 
 	/**
-	 * Forgets the connection, the recorded status and the outcome of the pushes. An OAuth connection is also ended in
-	 * SquidCore, and the WooCommerce key the plugin created for it is removed, also when a plugin token replaced it.
+	 * Forgets the connection, the recorded status and the outcome of the pushes. The connection is also ended in
+	 * SquidCore (an OAuth one has its authorization revoked), and the WooCommerce key the plugin created for an OAuth
+	 * connection is removed, also when a plugin token replaced it.
 	 *
-	 * @return string|null Warning when SquidCore could not be told; the store is disconnected all the same.
+	 * @return string|null Warning when SquidCore could not be told about an OAuth connection; the store is disconnected
+	 *                     all the same.
 	 */
 	public function disconnect(): ?string {
 		$oauth = $this->oauth->get();
 		$warning = $oauth ? $this->forgetOAuth( $oauth, true ) : null;
+
+		if ( ! $oauth ) {
+			$this->forgetToken();
+		}
 
 		$this->apiKeys->delete( (int) $this->settings->get( 'connection.wc_key_id', 0 ) );
 
@@ -411,6 +417,26 @@ class ConnectionService {
 		$this->oauth->delete();
 
 		return $warning;
+	}
+
+	/**
+	 * Tells SquidCore the store left the connection of its plugin token, so its integration stops showing the store as
+	 * connected. Best effort: the store is disconnected all the same, and a failure is only logged, without the token.
+	 */
+	private function forgetToken(): void {
+		$token = $this->credentials->manualToken();
+
+		// The token only goes to an address that keeps it encrypted.
+		if ( $token === '' || ! $this->urls->isApiUrlUsable() ) {
+			return;
+		}
+
+		$error = $this->revocation->end( $this->urls->apiUrl(), $token, CredentialProvider::METHOD_TOKEN );
+
+		if ( $error ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( sprintf( '[infixs-squidcore] SquidCore could not be told the store disconnected its access token: %s', $error->get_error_message() ) );
+		}
 	}
 
 	/**

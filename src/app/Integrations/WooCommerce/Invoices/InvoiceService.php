@@ -400,6 +400,7 @@ class InvoiceService {
 			$was_processing = $record->is( InvoiceRecord::PROCESSING );
 
 			$record->setPollAttempt( 0 )->setStalled( false );
+			$this->applyRemoteWarnings( $record, $response );
 			$this->applyInvoice( $order, $record, $response['invoice'], '', $this->history( $response ) );
 
 			if ( $was_processing && $record->is( InvoiceRecord::PROCESSING ) ) {
@@ -444,6 +445,7 @@ class InvoiceService {
 		$response = $this->api->forDocument( $record->documentType() )->show( $order->get_id() );
 
 		if ( ! is_wp_error( $response ) && isset( $response['invoice'] ) && is_array( $response['invoice'] ) ) {
+			$this->applyRemoteWarnings( $record, $response );
 			$this->applyInvoice( $order, $record, $response['invoice'], '', $this->history( $response ) );
 		}
 
@@ -935,6 +937,9 @@ class InvoiceService {
 		}
 
 		if ( $code === $document->errorCode( 'EMISSION_REJECTED' ) && isset( $body['invoice'] ) && is_array( $body['invoice'] ) ) {
+			// The warnings stay on the record (order box, pending list); the order note of the warnings is only for
+			// an invoice that went out.
+			$this->applyRemoteWarnings( $record, $body );
 			$this->applyInvoice( $order, $record, $document->isNfse() ? $this->rejectedServiceInvoice( $body ) : $body['invoice'] );
 
 			return $record;
@@ -1013,6 +1018,7 @@ class InvoiceService {
 		}
 
 		$record->setDocumentType( $other );
+		$this->applyRemoteWarnings( $record, $response );
 		$this->applyInvoice( $order, $record, $response['invoice'], '', $this->history( $response ) );
 
 		return true;
@@ -1286,6 +1292,19 @@ class InvoiceService {
 	 */
 	private function history( array $response ): ?array {
 		return isset( $response['history'] ) && is_array( $response['history'] ) ? $response['history'] : null;
+	}
+
+	/**
+	 * The warnings of the emission an answer of SquidCore tells beside the invoice (the 422 of a rejected NFS-e, the
+	 * status of the order): applied only when they come as a list. Null or absent (the NF-e, an NFS-e that kept none,
+	 * an older SquidCore) keeps the ones of the record.
+	 *
+	 * @param array $response Answer with the invoice ({invoice, warnings...}).
+	 */
+	private function applyRemoteWarnings( InvoiceRecord $record, array $response ): void {
+		if ( isset( $response['warnings'] ) && is_array( $response['warnings'] ) ) {
+			$record->setWarnings( $response['warnings'] );
+		}
 	}
 
 	/**

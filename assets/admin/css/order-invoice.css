@@ -61,6 +61,17 @@
 	color: #646970;
 }
 
+/* What SquidCore warned about the emission: texts of any length, wrapped inside the narrow box. */
+.isq-invoice__warnings ul {
+	margin: 0 0 6px 16px;
+	list-style: disc;
+	overflow-wrap: anywhere;
+}
+
+.isq-invoice__warnings li {
+	margin-bottom: 4px;
+}
+
 .isq-invoice__details {
 	display: grid;
 	grid-template-columns: auto 1fr;

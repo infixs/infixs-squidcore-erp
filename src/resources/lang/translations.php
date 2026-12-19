@@ -158,6 +158,8 @@ return [
 		'settings' => __( 'Invoice settings', 'infixs-squidcore-erp' ),
 		'test_environment' => __( 'Test environment', 'infixs-squidcore-erp' ),
 		'title' => __( 'Invoices', 'infixs-squidcore-erp' ),
+		'unidentified_recipient' => __( 'Unidentified', 'infixs-squidcore-erp' ),
+		'warnings' => __( 'Emission warnings:', 'infixs-squidcore-erp' ),
 		'woocommerce_inactive' => __( 'WooCommerce is not active. Invoices are issued for WooCommerce orders.', 'infixs-squidcore-erp' ),
 		'actions' => [
 			'cancel' => __( 'Cancel invoice', 'infixs-squidcore-erp' ),
@@ -186,6 +188,7 @@ return [
 			'actions' => __( 'Actions', 'infixs-squidcore-erp' ),
 			'authorized_at' => __( 'Authorized on', 'infixs-squidcore-erp' ),
 			'customer' => __( 'Customer', 'infixs-squidcore-erp' ),
+			'issued_at' => __( 'Issued on', 'infixs-squidcore-erp' ),
 			'number' => __( 'No. / Series', 'infixs-squidcore-erp' ),
 			'number_nfse' => __( 'No.', 'infixs-squidcore-erp' ),
 			'order' => __( 'Order', 'infixs-squidcore-erp' ),

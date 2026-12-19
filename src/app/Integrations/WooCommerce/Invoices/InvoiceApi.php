@@ -89,7 +89,8 @@ class InvoiceApi {
 	/**
 	 * Current invoice of the order; SquidCore refreshes a pending one from the provider.
 	 *
-	 * @return array|\WP_Error {wcOrderId, invoice, history, nextPollAfterSeconds, ...}
+	 * @return array|\WP_Error {wcOrderId, invoice, history, nextPollAfterSeconds, ...}; the NFS-e also tells the
+	 *                         `warnings` of the emission of `invoice` (null when it kept none)
 	 */
 	public function show( int $orderId ) {
 		return $this->data( $this->client->get( $this->orderPath( $orderId, $this->document->apiSegment() ) ) );
